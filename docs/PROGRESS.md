@@ -11,9 +11,9 @@ Update checkboxes as you finish work. Details live in [`LEARNING_PATH.md`](LEARN
 
 | | Count |
 |--|------:|
-| Done | 2 |
+| Done | 3 |
 | In progress | 0 |
-| Remaining | 14 |
+| Remaining | 13 |
 | **Total steps** | **16** (0–15) |
 
 Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
@@ -24,10 +24,10 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 
 | Status | Step | Title | Notes |
 |--------|------|--------|-------|
-| ☐ | 0 | Setup & mindset | Ensure `MAMMOUTH_API_KEY` is in local `.env` (copy from `.env.example`) |
+| ✅ | 0 | Setup & mindset | `MAMMOUTH_API_KEY` works (hello smoke passed) |
 | ✅ | 1 | Design document | [`DESIGN.md`](DESIGN.md) — defaults confirmed |
 | ✅ | 2 | Project skeleton + CLAUDE.md | Tree, lean CLAUDE.md, `.env.example`, `.gitignore` |
-| ☐ | 3 | Hello LLM (Mammouth + pinned model) | Implement `client.py` + `scripts/hello.py` |
+| ✅ | 3 | Hello LLM (Mammouth + pinned model) | `config.py` + `client.py` + `scripts/hello.py` OK |
 | ☐ | 4 | Prompt craft: daily agenda | Structured agenda from fixtures |
 | ☐ | 5 | Eval suite | Dataset + graders + baseline |
 | ☐ | 6 | Tools: read calendar + tasks | Mock tools + schemas |
@@ -59,9 +59,9 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 
 **Working on:** _(none)_
 
-**Blocked by:** _(optional)_ Step 0 — `MAMMOUTH_API_KEY` in `.env` before Step 3
+**Blocked by:** _(none)_
 
-**Next up:** **Step 3 — Hello LLM** (wire Mammouth client + smoke script)
+**Next up:** **Step 4 — Prompt craft: daily agenda** (fixtures + structured JSON)
 
 ---
 
@@ -69,8 +69,9 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 
 | Date | What you did | Step(s) advanced |
 |------|----------------|------------------|
-| 2026-11-24 | Completed DESIGN.md (schemas, failures, budget, trust, Mammouth/IMAP) | Step 1 ✅ |
-| 2026-11-25 | Confirmed defaults; skeleton, CLAUDE.md, `.env.example`, pyproject | Step 2 ✅ |
+| 2026-11-24 | Completed DESIGN.md | Step 1 ✅ |
+| 2026-11-25 | Skeleton, CLAUDE.md, `.env.example`, pyproject | Step 2 ✅ |
+| 2026-11-25 | Mammouth client + hello smoke (Sonnet pinned) | Steps 0+3 ✅ |
 
 ---
 
@@ -80,5 +81,3 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 2. Bump the **Overall** counts.
 3. Set **Current focus** / **Next up**.
 4. Append one row to **Session log**.
-
-Optional: mark Step 14 `⏸` if you stay on fixtures only.

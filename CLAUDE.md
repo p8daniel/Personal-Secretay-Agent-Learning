@@ -16,9 +16,10 @@ Design and learning path: `docs/DESIGN.md`, `docs/LEARNING_PATH.md`, `docs/PROGR
 
 ```bash
 # from agent_demo/
+source .venv/bin/activate               # after: python3 -m venv .venv && pip install -e ".[dev]"
+python scripts/hello.py                 # smoke LLM
 python -m pytest tests/                 # when tests exist
 python -m evals.run_eval                # when evals exist (Step 5+)
-python scripts/hello.py                 # smoke LLM (Step 3+)
 ```
 
 ## Layout

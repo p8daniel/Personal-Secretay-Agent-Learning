@@ -145,9 +145,9 @@ Secretary-specific prompts while writing:
 
 **Done when:**
 
-- [ ] `python scripts/hello.py` works
-- [ ] Model id is pinned in one constant / config
-- [ ] DESIGN notes which model and why (Sonnet default)
+- [x] `python scripts/hello.py` works
+- [x] Model id is pinned in one constant / config (`SECRETARY_MODEL` / settings)
+- [x] DESIGN notes which model and why (Sonnet default)
 
 ---
 
