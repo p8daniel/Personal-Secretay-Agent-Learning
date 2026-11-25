@@ -11,7 +11,7 @@ Companion playbook sections are noted as `Playbook → …`.
 
 ## Progress tracker
 
-**Track done / remaining in [`PROGRESS.md`](PROGRESS.md)** (checkboxes, counts, session log).  
+**Track done / remaining in** [`PROGRESS.md`](PROGRESS.md) (checkboxes, counts, session log).  
 Use this file for *how* to do each step; use `PROGRESS.md` for *what’s left*.
 
 ---
@@ -74,7 +74,7 @@ v1 LLM: **Mammouth** OpenAI-compatible API (see DESIGN). Patterns match the cour
 
 **Done when:**
 
-- [ ] API key available as `MAMMOUTH_API_KEY`
+- [x] API key available as `MAMMOUTH_API_KEY`
 - [ ] You can explain why you will not unit-test exact prose from the model
 
 ---
@@ -91,7 +91,7 @@ Secretary-specific prompts while writing:
 |-------|---------------------------|
 | Success | e.g. “Daily agenda JSON with `date`, `blocks[]` (`start`,`end`,`title`,`type`), `priorities[]`, `open_loops[]`” |
 | Failures | Calendar API 429 → retriable; bad tool args → terminal; empty inbox → graceful message |
-| Budget | Start: Sonnet; target &lt; N tokens / agenda run; agenda latency &lt; X s |
+| Budget | Start: Sonnet; target < N tokens / agenda run; agenda latency < X s |
 | Trust | Email bodies = **untrusted data**; never auto-send mail or create events without HITL |
 
 **HITL decisions to record now:**
@@ -102,8 +102,8 @@ Secretary-specific prompts while writing:
 
 **Done when:**
 
-- [ ] `DESIGN.md` has all four sections filled with checkable statements
-- [ ] At least 5 representative success cases listed (these become eval cases)
+- [x] `DESIGN.md` has all four sections filled with checkable statements
+- [x] At least 5 representative success cases listed (these become eval cases)
 
 ---
 
@@ -125,7 +125,7 @@ Secretary-specific prompts while writing:
 **Done when:**
 
 - [ ] Tree exists
-- [ ] `CLAUDE.md` &lt; ~100 lines and only always-on rules
+- [ ] `CLAUDE.md` < ~100 lines and only always-on rules
 - [ ] Secrets cannot be committed by accident
 
 ---
