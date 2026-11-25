@@ -34,15 +34,18 @@ Learning order follows **worst-case cost**: read-only → summarize untrusted da
 
 ```
 agent_demo/
-  DESIGN.md                 ← Step 1
-  LEARNING_PATH.md          ← this file
+  docs/
+    DESIGN.md               ← Step 1
+    LEARNING_PATH.md        ← this file
+    PROGRESS.md
+    accelerator.md          ← Step 15
   CLAUDE.md                 ← Step 2
   .claude/                  ← Step 13
   .env.example              ← secrets by reference only
   pyproject.toml / requirements.txt
   src/
     secretary/
-      client.py             ← Step 3
+      client.py             ← Step 3 (Mammouth OpenAI-compatible; Anthropic-swappable)
       prompts.py            ← Step 4
       tools/                ← Steps 6, 8–10
       loop.py               ← Step 7
@@ -53,10 +56,9 @@ agent_demo/
   fixtures/                 ← mock calendar, mail, tasks
   evals/                    ← Step 5
   tests/
-  docs/accelerator.md       ← Step 15
 ```
 
-Start with **Python + Anthropic SDK** (course default). Swap to TypeScript later if you prefer; patterns stay the same.
+v1 LLM: **Mammouth** OpenAI-compatible API (see DESIGN). Patterns match the course; tool-block wire format may differ from Anthropic Messages API.
 
 ---
 
@@ -66,14 +68,14 @@ Start with **Python + Anthropic SDK** (course default). Swap to TypeScript later
 
 **Do:**
 
-1. Create an Anthropic API key; put it in the environment (never commit it).
+1. Create a **Mammouth** API key; put it in the environment as `MAMMOUTH_API_KEY` (never commit it). Optional later: Anthropic key for course-faithful Messages API.
 2. Skim playbook Sections 1, 3, 4, 5.
-3. Decide: this v1 uses **fixtures** for calendar/email/tasks (no OAuth yet).
+3. Decide: this v1 uses **fixtures** for calendar/email/tasks (no OAuth yet) — **already recorded in DESIGN**.
 
 **Done when:**
 
-- [ ] API key available as `ANTHROPIC_API_KEY`
-- [ ] You can explain why you will not unit-test exact prose from Claude
+- [ ] API key available as `MAMMOUTH_API_KEY`
+- [ ] You can explain why you will not unit-test exact prose from the model
 
 ---
 
@@ -128,24 +130,24 @@ Secretary-specific prompts while writing:
 
 ---
 
-## Step 3 — Hello Claude (SDK + pinned model)
+## Step 3 — Hello LLM (Mammouth + pinned model)
 
-**Learn:** SDK vs REST; pin model version, not a floating alias (`Playbook → Phase A, Phase K`).
+**Learn:** client vs raw HTTP; pin model version, not a floating alias (`Playbook → Phase A, Phase K`).
 
 **Do:**
 
-1. Add dependency: `anthropic` (+ your preferred env loader).
+1. Add dependencies: OpenAI-compatible client or `httpx`/`requests` + `python-dotenv`.
 2. Implement `src/secretary/client.py`:
-   - Create client from env
-   - **Pin** a full model id (confirm current id at platform.claude.com)
-   - One function `complete(messages, **kwargs)` wrapping `messages.create`
-3. Script `scripts/hello.py` that asks: “Reply with exactly: secretary-ready” — only for smoke test; do not make this your eval style going forward.
+   - Read `MAMMOUTH_API_KEY`, `MAMMOUTH_BASE_URL`, `SECRETARY_MODEL` from env
+   - Call `POST /v1/chat/completions`
+   - **Pin** full model id (e.g. `claude-sonnet-5-5`) — not `mammouth-recommended` for real runs
+3. Script `scripts/hello.py` smoke test only — do not make exact-string checks your eval style.
 
 **Done when:**
 
 - [ ] `python scripts/hello.py` works
 - [ ] Model id is pinned in one constant / config
-- [ ] You noted which model you chose and why (Sonnet default)
+- [ ] DESIGN notes which model and why (Sonnet default)
 
 ---
 

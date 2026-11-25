@@ -11,9 +11,9 @@ Update checkboxes as you finish work. Details live in [`LEARNING_PATH.md`](LEARN
 
 | | Count |
 |--|------:|
-| Done | 0 |
+| Done | 1 |
 | In progress | 0 |
-| Remaining | 16 |
+| Remaining | 15 |
 | **Total steps** | **16** (0–15) |
 
 Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
@@ -24,21 +24,21 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 
 | Status | Step | Title | Notes |
 |--------|------|--------|-------|
-| ☐ | 0 | Setup & mindset | API key, playbook skim, fixtures-first decision |
-| ☐ | 1 | Design document | Fill [`DESIGN.md`](DESIGN.md) |
+| ☐ | 0 | Setup & mindset | Decide API key: set `MAMMOUTH_API_KEY` (fixtures-first already chosen in DESIGN) |
+| ✅ | 1 | Design document | [`DESIGN.md`](DESIGN.md) filled — ready for Step 2 |
 | ☐ | 2 | Project skeleton + CLAUDE.md | Folders, `.gitignore`, short CLAUDE.md |
-| ☐ | 3 | Hello Claude (SDK + pinned model) | `client.py`, smoke script |
+| ☐ | 3 | Hello LLM (Mammouth + pinned model) | `client.py`, smoke script |
 | ☐ | 4 | Prompt craft: daily agenda | Structured agenda from fixtures |
 | ☐ | 5 | Eval suite | Dataset + graders + baseline |
 | ☐ | 6 | Tools: read calendar + tasks | Mock tools + schemas |
-| ☐ | 7 | Agent loop | Agenda via tool_use loop |
+| ☐ | 7 | Agent loop | Agenda via tool loop |
 | ☐ | 8 | Email summarize + injection hygiene | Untrusted mail fixtures |
-| ☐ | 9 | Reminders + memory scope | Stateless or external memory |
+| ☐ | 9 | Reminders + memory scope | Stateless + small dismiss file |
 | ☐ | 10 | Organize calendar + schedule (HITL) | Writes only after approval |
-| ☐ | 11 | Streaming + context budget | Safe stream commit + prune |
+| ☐ | 11 | Streaming + context budget | Optional; prune bodies |
 | ☐ | 12 | Failure handling + instrumentation | Retries, `is_error`, metrics |
 | ☐ | 13 | Claude Code permissions, hooks, skills | Deny `.env`, audit, skill |
-| ☐ | 14 | MCP / live integrations (optional) | After fixtures path is solid |
+| ☐ | 14 | Live integrations (optional) | IMAP read-only, then MCP/calendar |
 | ☐ | 15 | Production gate + package for reuse | Ship checklist + accelerator docs |
 
 ---
@@ -57,21 +57,19 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 
 ## Current focus
 
-**Working on:** _(none — start Step 0)_
+**Working on:** _(none)_
 
-**Blocked by:** _(none)_
+**Blocked by:** _(optional)_ Confirm open questions in DESIGN §9 (language, work hours, mailbox)
 
-**Next up:** Step 0 — Setup & mindset
+**Next up:** Step 0 (API key) if not done, then **Step 2 — Project skeleton + CLAUDE.md**
 
 ---
 
 ## Session log
 
-Add a line when you finish a work session.
-
 | Date | What you did | Step(s) advanced |
 |------|----------------|------------------|
-| | | |
+| 2026-11-24 | Completed DESIGN.md (schemas, failures, budget, trust, Mammouth/IMAP decisions) | Step 1 ✅ |
 
 ---
 
