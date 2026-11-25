@@ -75,7 +75,7 @@ v1 LLM: **Mammouth** OpenAI-compatible API (see DESIGN). Patterns match the cour
 **Done when:**
 
 - [x] API key available as `MAMMOUTH_API_KEY`
-- [ ] You can explain why you will not unit-test exact prose from the model
+- [x] You can explain why you will not unit-test exact prose from the model
 
 ---
 
