@@ -298,16 +298,16 @@ secretary morning-brief          # agenda + remind + mail tldr
 
 ---
 
-## 9. Open questions (for you to confirm)
+## 9. Open questions
 
-| Topic | Proposed default | Your call |
-|-------|------------------|-----------|
-| Output language | `fr` | Keep / switch to `en`? |
-| Timezone | `Europe/Paris` | OK? |
-| Work hours (for free-slot / organize) | 09:00–18:00 weekdays | OK? |
-| IMAP provider later | e.g. Gmail / OVH / other | Which mailbox? |
-| Anthropic API later for course-faithful tool_use | Optional adapter | Needed for cert practice? |
-| Morning brief time | Assume “today” in local TZ | OK? |
+| Topic | Decision |
+|-------|----------|
+| Output language | **`fr`** (confirmed) |
+| Timezone | **`Europe/Paris`** (confirmed) |
+| Work hours (for free-slot / organize) | **09:00–18:00 weekdays** (confirmed) |
+| Morning brief date | **Today** in local TZ (confirmed) |
+| IMAP provider later | TBD at Step 14 |
+| Anthropic API later for course-faithful tool_use | Optional adapter — TBD if needed for cert practice |
 
 ---
 

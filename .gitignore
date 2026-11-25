@@ -1,3 +1,24 @@
+# Secrets
 .env
-.venv
+.env.local
 
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+
+# Local runtime data (keep folder, ignore contents)
+data/*
+!data/.gitkeep
+*.log
+
+# Claude Code / editor
+.claude/settings.local.json
+.DS_Store

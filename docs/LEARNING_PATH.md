@@ -119,14 +119,14 @@ Secretary-specific prompts while writing:
    - Never commit secrets
    - Never call write tools without HITL
    - How to run tests / evals
-3. Add `.env.example` with `ANTHROPIC_API_KEY=` and fixture paths only.
+3. Add `.env.example` with `MAMMOUTH_API_KEY=` and app defaults (fixtures-first).
 4. Add `.gitignore` (`.env`, `__pycache__`, `.venv`, `.claude/settings.local.json`).
 
 **Done when:**
 
-- [ ] Tree exists
-- [ ] `CLAUDE.md` < ~100 lines and only always-on rules
-- [ ] Secrets cannot be committed by accident
+- [x] Tree exists
+- [x] `CLAUDE.md` < ~100 lines and only always-on rules
+- [x] Secrets cannot be committed by accident
 
 ---
 

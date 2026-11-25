@@ -3,7 +3,7 @@
 Single place to see **done** vs **still to do**.  
 Update checkboxes as you finish work. Details live in [`LEARNING_PATH.md`](LEARNING_PATH.md) and [`DESIGN.md`](DESIGN.md).
 
-**Last updated:** 2026-11-24
+**Last updated:** 2026-11-25
 
 ---
 
@@ -11,9 +11,9 @@ Update checkboxes as you finish work. Details live in [`LEARNING_PATH.md`](LEARN
 
 | | Count |
 |--|------:|
-| Done | 1 |
+| Done | 2 |
 | In progress | 0 |
-| Remaining | 15 |
+| Remaining | 14 |
 | **Total steps** | **16** (0–15) |
 
 Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
@@ -24,10 +24,10 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 
 | Status | Step | Title | Notes |
 |--------|------|--------|-------|
-| ☐ | 0 | Setup & mindset | Decide API key: set `MAMMOUTH_API_KEY` (fixtures-first already chosen in DESIGN) |
-| ✅ | 1 | Design document | [`DESIGN.md`](DESIGN.md) filled — ready for Step 2 |
-| ☐ | 2 | Project skeleton + CLAUDE.md | Folders, `.gitignore`, short CLAUDE.md |
-| ☐ | 3 | Hello LLM (Mammouth + pinned model) | `client.py`, smoke script |
+| ☐ | 0 | Setup & mindset | Ensure `MAMMOUTH_API_KEY` is in local `.env` (copy from `.env.example`) |
+| ✅ | 1 | Design document | [`DESIGN.md`](DESIGN.md) — defaults confirmed |
+| ✅ | 2 | Project skeleton + CLAUDE.md | Tree, lean CLAUDE.md, `.env.example`, `.gitignore` |
+| ☐ | 3 | Hello LLM (Mammouth + pinned model) | Implement `client.py` + `scripts/hello.py` |
 | ☐ | 4 | Prompt craft: daily agenda | Structured agenda from fixtures |
 | ☐ | 5 | Eval suite | Dataset + graders + baseline |
 | ☐ | 6 | Tools: read calendar + tasks | Mock tools + schemas |
@@ -59,9 +59,9 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 
 **Working on:** _(none)_
 
-**Blocked by:** _(optional)_ Confirm open questions in DESIGN §9 (language, work hours, mailbox)
+**Blocked by:** _(optional)_ Step 0 — `MAMMOUTH_API_KEY` in `.env` before Step 3
 
-**Next up:** Step 0 (API key) if not done, then **Step 2 — Project skeleton + CLAUDE.md**
+**Next up:** **Step 3 — Hello LLM** (wire Mammouth client + smoke script)
 
 ---
 
@@ -69,7 +69,8 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 
 | Date | What you did | Step(s) advanced |
 |------|----------------|------------------|
-| 2026-11-24 | Completed DESIGN.md (schemas, failures, budget, trust, Mammouth/IMAP decisions) | Step 1 ✅ |
+| 2026-11-24 | Completed DESIGN.md (schemas, failures, budget, trust, Mammouth/IMAP) | Step 1 ✅ |
+| 2026-11-25 | Confirmed defaults; skeleton, CLAUDE.md, `.env.example`, pyproject | Step 2 ✅ |
 
 ---
 
