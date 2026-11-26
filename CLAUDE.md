@@ -15,12 +15,15 @@ Design and learning path: `docs/DESIGN.md`, `docs/LEARNING_PATH.md`, `docs/PROGR
 ## Commands (as they appear)
 
 ```bash
-# from agent_demo/
-source .venv/bin/activate               # after: python3 -m venv .venv && pip install -e ".[dev]"
-python scripts/hello.py                 # smoke LLM
-python -m pytest tests/                 # when tests exist
-python -m evals.run_eval                # when evals exist (Step 5+)
+# Always use THIS project's venv (not the parent repo .venv — it has another PyPI "secretary")
+cd agent_demo
+source .venv/bin/activate               # first time: python3 -m venv .venv && pip install -e ".[dev]"
+python scripts/hello.py
+python -m secretary agenda --fixture fixtures/day_context.json
+python -m pytest tests/
 ```
+
+If you see `No module named secretary.__main__`, you activated the wrong `.venv`.
 
 ## Layout
 

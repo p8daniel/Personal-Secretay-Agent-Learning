@@ -22,6 +22,7 @@ def complete(
     model: str | None = None,
     temperature: float | None = None,
     max_tokens: int | None = None,
+    response_format: dict[str, Any] | None = None,
     timeout_s: float = DEFAULT_TIMEOUT_S,
 ) -> dict[str, Any]:
     """
@@ -45,6 +46,8 @@ def complete(
         payload["temperature"] = temperature
     if max_tokens is not None:
         payload["max_tokens"] = max_tokens
+    if response_format is not None:
+        payload["response_format"] = response_format
 
     url = f"{cfg.mammouth_base_url}/chat/completions"
     headers = {

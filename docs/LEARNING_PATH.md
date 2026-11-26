@@ -168,8 +168,8 @@ Secretary-specific prompts while writing:
 
 **Done when:**
 
-- [ ] Agenda parses as JSON on the fixture every time (code grader)
-- [ ] You documented the schema in `DESIGN.md` / `evals/`
+- [x] Agenda parses as JSON on the fixture every time (code grader)
+- [x] You documented the schema in `DESIGN.md` / `evals/schemas/agenda.output.schema.json`
 
 ---
 
