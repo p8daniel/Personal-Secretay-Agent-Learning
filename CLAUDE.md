@@ -20,10 +20,13 @@ cd agent_demo
 source .venv/bin/activate               # first time: python3 -m venv .venv && pip install -e ".[dev]"
 python scripts/hello.py
 python -m secretary agenda --fixture fixtures/day_context.json
+python -m evals.run_eval                # agenda eval suite (Step 5)
 python -m pytest tests/
 ```
 
-If you see `No module named secretary.__main__`, you activated the wrong `.venv`.
+If you see `No module named secretary.__main__`, you activated the wrong `.venv` (use `agent_demo/.venv`, or reinstall into the parent venv with `pip install -e ".[dev]"`).
+
+Agenda quality is judged by `python -m evals.run_eval` against `evals/BASELINE.md` — not by eyeballing.
 
 ## Layout
 

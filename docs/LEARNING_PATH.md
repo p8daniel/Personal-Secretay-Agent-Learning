@@ -193,9 +193,9 @@ Secretary-specific prompts while writing:
 
 **Done when:**
 
-- [ ] Eval runs without the API key being printed
-- [ ] Baseline recorded
-- [ ] You refuse to “eyeball done” for agenda quality
+- [x] Eval runs without the API key being printed
+- [x] Baseline recorded (`evals/BASELINE.md`)
+- [x] You refuse to “eyeball done” for agenda quality
 
 ---
 

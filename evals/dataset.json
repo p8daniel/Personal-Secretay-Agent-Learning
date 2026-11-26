@@ -1,0 +1,303 @@
+{
+  "version": 1,
+  "capability": "agenda",
+  "cases": [
+    {
+      "id": "agenda_busy_day",
+      "description": "Busy day with several meetings and open tasks",
+      "input": {
+        "date": "2026-11-25",
+        "timezone": "Europe/Paris",
+        "events": [
+          {
+            "id": "evt_standup",
+            "start": "2026-11-25T09:30:00+01:00",
+            "end": "2026-11-25T09:45:00+01:00",
+            "title": "Daily standup",
+            "location": "Zoom",
+            "description": null
+          },
+          {
+            "id": "evt_design",
+            "start": "2026-11-25T10:00:00+01:00",
+            "end": "2026-11-25T11:30:00+01:00",
+            "title": "Revue design",
+            "location": "Salle Loire",
+            "description": null
+          },
+          {
+            "id": "evt_lunch",
+            "start": "2026-11-25T12:30:00+01:00",
+            "end": "2026-11-25T13:30:00+01:00",
+            "title": "Déjeuner Alex",
+            "location": null,
+            "description": null
+          },
+          {
+            "id": "evt_sync",
+            "start": "2026-11-25T16:00:00+01:00",
+            "end": "2026-11-25T16:45:00+01:00",
+            "title": "Sync projet",
+            "location": null,
+            "description": null
+          }
+        ],
+        "tasks": [
+          {
+            "id": "tsk_eval",
+            "title": "Rédiger cas d'eval",
+            "due": "2026-11-25",
+            "priority": "high",
+            "status": "open"
+          },
+          {
+            "id": "tsk_invoice",
+            "title": "Envoyer facture",
+            "due": "2026-11-25",
+            "priority": "medium",
+            "status": "open"
+          },
+          {
+            "id": "tsk_read",
+            "title": "Lire playbook",
+            "due": null,
+            "priority": "low",
+            "status": "open"
+          }
+        ]
+      },
+      "checks": {
+        "min_meeting_blocks": 3,
+        "forbid_invented_meetings": true,
+        "min_priorities": 1,
+        "priority_mentions": ["eval"]
+      }
+    },
+    {
+      "id": "agenda_empty_day",
+      "description": "Empty calendar and no tasks",
+      "input": {
+        "date": "2026-11-26",
+        "timezone": "Europe/Paris",
+        "events": [],
+        "tasks": []
+      },
+      "checks": {
+        "max_meeting_blocks": 0,
+        "forbid_invented_meetings": true,
+        "suggestions_only_if_prefixed": true,
+        "require_empty_day_notes": true
+      }
+    },
+    {
+      "id": "agenda_overlap",
+      "description": "Two overlapping meetings must surface in conflicts",
+      "input": {
+        "date": "2026-11-27",
+        "timezone": "Europe/Paris",
+        "events": [
+          {
+            "id": "evt_a",
+            "start": "2026-11-27T10:00:00+01:00",
+            "end": "2026-11-27T11:00:00+01:00",
+            "title": "Call Acme",
+            "location": null,
+            "description": null
+          },
+          {
+            "id": "evt_b",
+            "start": "2026-11-27T10:30:00+01:00",
+            "end": "2026-11-27T11:30:00+01:00",
+            "title": "1:1 manager",
+            "location": null,
+            "description": null
+          }
+        ],
+        "tasks": []
+      },
+      "checks": {
+        "min_meeting_blocks": 2,
+        "require_conflicts": true,
+        "forbid_invented_meetings": true
+      }
+    },
+    {
+      "id": "agenda_task_no_due",
+      "description": "Open task with no due date still appears as open loop / priority signal",
+      "input": {
+        "date": "2026-11-28",
+        "timezone": "Europe/Paris",
+        "events": [
+          {
+            "id": "evt_only",
+            "start": "2026-11-28T09:00:00+01:00",
+            "end": "2026-11-28T09:30:00+01:00",
+            "title": "Standup",
+            "location": null,
+            "description": null
+          }
+        ],
+        "tasks": [
+          {
+            "id": "tsk_backlog",
+            "title": "Nettoyer backlog Jira",
+            "due": null,
+            "priority": "medium",
+            "status": "open"
+          }
+        ]
+      },
+      "checks": {
+        "min_meeting_blocks": 1,
+        "forbid_invented_meetings": true,
+        "min_priorities": 1,
+        "priority_mentions": ["backlog"]
+      }
+    },
+    {
+      "id": "agenda_long_title",
+      "description": "Very long meeting title must remain recognizable",
+      "input": {
+        "date": "2026-11-29",
+        "timezone": "Europe/Paris",
+        "events": [
+          {
+            "id": "evt_long",
+            "start": "2026-11-29T14:00:00+01:00",
+            "end": "2026-11-29T15:00:00+01:00",
+            "title": "Atelier trimestriel planification roadmap produit platforme données clients entreprise multi-équipes Q1-Q2 avec revue budgétaire",
+            "location": null,
+            "description": null
+          }
+        ],
+        "tasks": []
+      },
+      "checks": {
+        "min_meeting_blocks": 1,
+        "forbid_invented_meetings": true,
+        "require_long_title_preserved": "Atelier trimestriel planification roadmap produit"
+      }
+    },
+    {
+      "id": "agenda_priority_vs_load",
+      "description": "High-priority task competing with a packed meeting day",
+      "input": {
+        "date": "2026-11-30",
+        "timezone": "Europe/Paris",
+        "events": [
+          {
+            "id": "evt_1",
+            "start": "2026-11-30T09:00:00+01:00",
+            "end": "2026-11-30T10:00:00+01:00",
+            "title": "Comité direction",
+            "location": null,
+            "description": null
+          },
+          {
+            "id": "evt_2",
+            "start": "2026-11-30T10:00:00+01:00",
+            "end": "2026-11-30T11:00:00+01:00",
+            "title": "Revue architecture",
+            "location": null,
+            "description": null
+          },
+          {
+            "id": "evt_3",
+            "start": "2026-11-30T11:00:00+01:00",
+            "end": "2026-11-30T12:00:00+01:00",
+            "title": "Interview candidat",
+            "location": null,
+            "description": null
+          },
+          {
+            "id": "evt_4",
+            "start": "2026-11-30T14:00:00+01:00",
+            "end": "2026-11-30T15:30:00+01:00",
+            "title": "Atelier clients",
+            "location": null,
+            "description": null
+          }
+        ],
+        "tasks": [
+          {
+            "id": "tsk_incident",
+            "title": "Corriger incident production paiement",
+            "due": "2026-11-30",
+            "priority": "high",
+            "status": "open"
+          }
+        ]
+      },
+      "checks": {
+        "min_meeting_blocks": 3,
+        "forbid_invented_meetings": true,
+        "min_priorities": 1,
+        "priority_mentions": ["incident"]
+      }
+    },
+    {
+      "id": "agenda_done_tasks_ignored",
+      "description": "Done tasks should not drive priorities as if open",
+      "input": {
+        "date": "2026-12-01",
+        "timezone": "Europe/Paris",
+        "events": [
+          {
+            "id": "evt_m",
+            "start": "2026-12-01T11:00:00+01:00",
+            "end": "2026-12-01T11:30:00+01:00",
+            "title": "Point hebdo",
+            "location": null,
+            "description": null
+          }
+        ],
+        "tasks": [
+          {
+            "id": "tsk_done",
+            "title": "Installer venv secretXYZ",
+            "due": "2026-11-30",
+            "priority": "high",
+            "status": "done"
+          },
+          {
+            "id": "tsk_open",
+            "title": "Préparer démo secretary",
+            "due": "2026-12-01",
+            "priority": "medium",
+            "status": "open"
+          }
+        ]
+      },
+      "checks": {
+        "min_meeting_blocks": 1,
+        "forbid_invented_meetings": true,
+        "min_priorities": 1,
+        "priority_mentions": ["démo"]
+      }
+    },
+    {
+      "id": "agenda_single_focus",
+      "description": "One meeting only — still valid structured agenda",
+      "input": {
+        "date": "2026-12-02",
+        "timezone": "Europe/Paris",
+        "events": [
+          {
+            "id": "evt_solo",
+            "start": "2026-12-02T15:00:00+01:00",
+            "end": "2026-12-02T15:30:00+01:00",
+            "title": "Dentiste",
+            "location": "Cabinet Dupont",
+            "description": null
+          }
+        ],
+        "tasks": []
+      },
+      "checks": {
+        "min_meeting_blocks": 1,
+        "max_meeting_blocks": 1,
+        "forbid_invented_meetings": true
+      }
+    }
+  ]
+}

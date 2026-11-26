@@ -8,3 +8,4 @@ Short notes after each session.
 | 2026-11-25 | Step 2: lean CLAUDE.md + skeleton; secrets only via `.env` (gitignored). |
 | 2026-11-25 | Step 3: Mammouth `/chat/completions` works; pin `claude-sonnet-5-5`; measure usage from day one. |
 | 2026-11-25 | Step 4: system + XML + few-shot + JSON constraint; code-grade schema — conflict in fixture surfaced correctly. |
+| 2026-11-26 | Step 5: 8 agenda cases, code graders only; baseline 10.0/10 — “done” is now a score, not a vibe. |
