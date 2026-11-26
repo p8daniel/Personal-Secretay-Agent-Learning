@@ -214,8 +214,8 @@ Secretary-specific prompts while writing:
 
 **Done when:**
 
-- [ ] Tool schemas registered with clear exclusions
-- [ ] Mock tools return production-*shaped* payloads (make them a bit verbose on purpose — context lesson later)
+- [x] Tool schemas registered with clear exclusions
+- [x] Mock tools return production-*shaped* payloads (make them a bit verbose on purpose — context lesson later)
 
 ---
 

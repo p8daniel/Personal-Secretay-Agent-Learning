@@ -31,6 +31,7 @@ Agenda quality is judged by `python -m evals.run_eval` against `evals/BASELINE.m
 ## Layout
 
 - `src/secretary/` — application code
-- `fixtures/` — mock calendar, tasks, mail
-- `evals/` — graded cases
+- `src/secretary/tools/` — mock tools (`list_events`, `list_tasks`; read-only until Step 10)
+- `fixtures/` — `calendar.json`, `tasks.json`, day contexts, mail later
+- `evals/` — graded cases + baseline
 - `data/` — local memory (gitignored)

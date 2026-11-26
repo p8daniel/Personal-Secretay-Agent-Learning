@@ -9,3 +9,4 @@ Short notes after each session.
 | 2026-11-25 | Step 3: Mammouth `/chat/completions` works; pin `claude-sonnet-5-5`; measure usage from day one. |
 | 2026-11-25 | Step 4: system + XML + few-shot + JSON constraint; code-grade schema — conflict in fixture surfaced correctly. |
 | 2026-11-26 | Step 5: 8 agenda cases, code graders only; baseline 10.0/10 — “done” is now a score, not a vibe. |
+| 2026-11-26 | Step 6: tool descriptions need when-not-to-use; verbose mock payloads (~4k events JSON) set up context pressure later. |

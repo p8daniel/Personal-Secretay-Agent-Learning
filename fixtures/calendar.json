@@ -1,0 +1,134 @@
+{
+  "timezone": "Europe/Paris",
+  "source": "mock_google_calendar_export",
+  "exported_at": "2026-11-25T07:00:00+01:00",
+  "events": [
+    {
+      "id": "evt_standup",
+      "status": "confirmed",
+      "start": "2026-11-25T09:30:00+01:00",
+      "end": "2026-11-25T09:45:00+01:00",
+      "title": "Daily standup",
+      "location": "Zoom",
+      "description": "Équipe produit — sync quotidien. Agenda: blockers, WIP, risques. Ne pas utiliser cet événement comme liste de tâches; les tâches vivent dans le task tracker.",
+      "organizer": {
+        "email": "pm@example.com",
+        "display_name": "Product Manager"
+      },
+      "attendees": [
+        {"email": "you@example.com", "response": "accepted"},
+        {"email": "dev1@example.com", "response": "accepted"},
+        {"email": "dev2@example.com", "response": "tentative"}
+      ],
+      "conference": {
+        "type": "zoom",
+        "url": "https://zoom.example.com/j/100200300",
+        "passcode": "standup-demo"
+      },
+      "html_link": "https://calendar.example.com/event/evt_standup",
+      "raw_notes": "Created via calendar UI. Last updated by pm@example.com. Visibility=default. Reminders=popup:10."
+    },
+    {
+      "id": "evt_design",
+      "status": "confirmed",
+      "start": "2026-11-25T10:00:00+01:00",
+      "end": "2026-11-25T11:30:00+01:00",
+      "title": "Revue design secretary agent",
+      "location": "Salle Loire",
+      "description": "Parcourir DESIGN.md et schemas agenda. Objectifs: valider success criteria, HITL, budget tokens. Documents joints (simulés): DESIGN.md, agenda.output.schema.json, LEARNING_PATH.md.",
+      "organizer": {
+        "email": "you@example.com",
+        "display_name": "You"
+      },
+      "attendees": [
+        {"email": "you@example.com", "response": "accepted"},
+        {"email": "mentor@example.com", "response": "accepted"}
+      ],
+      "conference": null,
+      "html_link": "https://calendar.example.com/event/evt_design",
+      "raw_notes": "Room booked via facilities bot. Catering=false. AV=projector. Recurrence=none."
+    },
+    {
+      "id": "evt_lunch_alex",
+      "status": "confirmed",
+      "start": "2026-11-25T12:30:00+01:00",
+      "end": "2026-11-25T13:30:00+01:00",
+      "title": "Déjeuner avec Alex",
+      "location": "Café Céleste",
+      "description": "Point carrière — ne pas confondre avec une tâche technique. Conversation personnelle; pas d'action tracker ici.",
+      "organizer": {
+        "email": "alex@example.com",
+        "display_name": "Alex"
+      },
+      "attendees": [
+        {"email": "you@example.com", "response": "accepted"},
+        {"email": "alex@example.com", "response": "accepted"}
+      ],
+      "conference": null,
+      "html_link": "https://calendar.example.com/event/evt_lunch_alex",
+      "raw_notes": "Private event. Color=banana. Travel buffer suggested 15m before."
+    },
+    {
+      "id": "evt_overlap_a",
+      "status": "confirmed",
+      "start": "2026-11-25T15:00:00+01:00",
+      "end": "2026-11-25T16:00:00+01:00",
+      "title": "Call client Acme",
+      "location": "Google Meet",
+      "description": "Budget Q1. Ordre du jour: runway, priorités, risques livraison. Pièces: deck Q1 (lien factice), notes CRM #ACM-4421.",
+      "organizer": {
+        "email": "sales@example.com",
+        "display_name": "Sales"
+      },
+      "attendees": [
+        {"email": "you@example.com", "response": "accepted"},
+        {"email": "client.acme@example.com", "response": "accepted"},
+        {"email": "sales@example.com", "response": "accepted"}
+      ],
+      "conference": {
+        "type": "google_meet",
+        "url": "https://meet.example.com/acme-q1",
+        "passcode": null
+      },
+      "html_link": "https://calendar.example.com/event/evt_overlap_a",
+      "raw_notes": "External guests. Recording requested by client. Conflict intentionally overlaps evt_overlap_b."
+    },
+    {
+      "id": "evt_overlap_b",
+      "status": "confirmed",
+      "start": "2026-11-25T15:30:00+01:00",
+      "end": "2026-11-25T16:30:00+01:00",
+      "title": "1:1 manager",
+      "location": "Bureau 3.2",
+      "description": "Chevauche le call Acme — conflit volontaire pour le fixture. Topics: charge, formation certif Claude, prochaines étapes agent secretary.",
+      "organizer": {
+        "email": "manager@example.com",
+        "display_name": "Manager"
+      },
+      "attendees": [
+        {"email": "you@example.com", "response": "accepted"},
+        {"email": "manager@example.com", "response": "accepted"}
+      ],
+      "conference": null,
+      "html_link": "https://calendar.example.com/event/evt_overlap_b",
+      "raw_notes": "Internal only. Prep doc: career notes (local). Overlaps Acme 15:30-16:00."
+    },
+    {
+      "id": "evt_other_day",
+      "status": "confirmed",
+      "start": "2026-11-26T10:00:00+01:00",
+      "end": "2026-11-26T10:30:00+01:00",
+      "title": "Café équipe",
+      "location": "Cuisine",
+      "description": "Événement du lendemain — ne doit pas apparaître quand on demande le 2026-11-25.",
+      "organizer": {
+        "email": "hr@example.com",
+        "display_name": "HR"
+      },
+      "attendees": [{"email": "you@example.com", "response": "needsAction"}],
+      "conference": null,
+      "html_link": "https://calendar.example.com/event/evt_other_day",
+      "raw_notes": "Recurring weekly. Exported with full history metadata for realism."
+    }
+  ]
+}
