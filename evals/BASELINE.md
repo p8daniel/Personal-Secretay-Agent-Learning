@@ -42,3 +42,9 @@ Before changing prompts, model, or tools that affect agenda:
 1. Run `python -m evals.run_eval`
 2. Compare average (and failing cases) to this baseline
 3. Keep the change only if the score holds or improves, or document an intentional baseline update here
+
+## Re-checks
+
+| Date | Change | Average |
+|------|--------|--------:|
+| 2026-11-26 | After Step 7 (client tool_calls + loop; eval still uses direct prompt path) | 10.0 |

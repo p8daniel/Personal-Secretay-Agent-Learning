@@ -11,9 +11,9 @@ Update checkboxes as you finish work. Details live in [`LEARNING_PATH.md`](LEARN
 
 | | Count |
 |--|------:|
-| Done | 6 |
+| Done | 7 |
 | In progress | 0 |
-| Remaining | 10 |
+| Remaining | 9 |
 | **Total steps** | **16** (0–15) |
 
 Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
@@ -30,8 +30,8 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 | ✅ | 3 | Hello LLM (Mammouth + pinned model) | `scripts/hello.py` OK |
 | ✅ | 4 | Prompt craft: daily agenda | Fixtures + prompts + CLI |
 | ✅ | 5 | Eval suite | Baseline 10.0/10 |
-| ✅ | 6 | Tools: read calendar + tasks | Mock `list_events` / `list_tasks` + schemas |
-| ☐ | 7 | Agent loop | Agenda via tool loop |
+| ✅ | 6 | Tools: read calendar + tasks | Mock tools + schemas |
+| ✅ | 7 | Agent loop | workflow + agent modes; eval still 10.0/10 |
 | ☐ | 8 | Email summarize + injection hygiene | Untrusted mail fixtures |
 | ☐ | 9 | Reminders + memory scope | Stateless + small dismiss file |
 | ☐ | 10 | Organize calendar + schedule (HITL) | Writes only after approval |
@@ -47,7 +47,7 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 
 | Status | Capability | Unlocks at |
 |--------|------------|------------|
-| ◐ | Prepare daily agenda | Steps 4–7 (tools ready; loop next) |
+| ✅ | Prepare daily agenda | Steps 4–7 done (prompt, eval, tools, loop) |
 | ☐ | Remind about important tasks | Step 9 |
 | ☐ | Read and summarize emails | Step 8 |
 | ☐ | Organize calendar | Step 10 |
@@ -61,7 +61,7 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 
 **Blocked by:** _(none)_
 
-**Next up:** **Step 7 — Agent loop** (wire agenda through tools)
+**Next up:** **Step 8 — Email summarize + injection hygiene**
 
 ---
 
@@ -74,4 +74,5 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 | 2026-11-25 | Mammouth client + hello | Steps 0+3 ✅ |
 | 2026-11-25 | Agenda prompts, fixtures, CLI | Step 4 ✅ |
 | 2026-11-26 | Eval dataset + graders + baseline 10/10 | Step 5 ✅ |
-| 2026-11-26 | Mock calendar/task tools + exclusion schemas | Step 6 ✅ |
+| 2026-11-26 | Mock calendar/task tools | Step 6 ✅ |
+| 2026-11-26 | Workflow + agent tool loops; eval held 10/10 | Step 7 ✅ |

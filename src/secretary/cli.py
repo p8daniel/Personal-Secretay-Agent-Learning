@@ -13,19 +13,32 @@ from secretary.agenda import (
     load_day_context,
 )
 from secretary.client import LLMError
-from secretary.config import project_root
+from secretary.config import load_settings, project_root
+from secretary.loop import LoopError, generate_agenda_for_date
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="secretary", description="Personal secretary CLI")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    agenda_parser = sub.add_parser("agenda", help="Build a structured daily agenda from a fixture")
+    agenda_parser = sub.add_parser(
+        "agenda",
+        help="Build a structured daily agenda (fixture, workflow tools, or agent loop)",
+    )
     agenda_parser.add_argument(
         "--fixture",
         type=Path,
-        default=project_root() / "fixtures" / "day_context.json",
-        help="Path to day context JSON (default: fixtures/day_context.json)",
+        help="Legacy Step-4 path: day context JSON injected into the prompt",
+    )
+    agenda_parser.add_argument(
+        "--date",
+        help="ISO date YYYY-MM-DD — loads data via tools (default mode: workflow)",
+    )
+    agenda_parser.add_argument(
+        "--mode",
+        choices=("workflow", "agent"),
+        default="workflow",
+        help="workflow=fixed tool calls; agent=model chooses tools (default: workflow)",
     )
     agenda_parser.add_argument(
         "--raw",
@@ -36,37 +49,69 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "agenda":
-        return _cmd_agenda(args.fixture, raw=args.raw)
+        return _cmd_agenda(
+            fixture=args.fixture,
+            date=args.date,
+            mode=args.mode,
+            raw=args.raw,
+        )
 
     parser.error(f"unknown command: {args.command}")
     return 2
 
 
-def _cmd_agenda(fixture: Path, *, raw: bool) -> int:
-    try:
-        day_context = load_day_context(fixture)
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
-        print(f"fixture error: {exc}", file=sys.stderr)
+def _cmd_agenda(
+    *,
+    fixture: Path | None,
+    date: str | None,
+    mode: str,
+    raw: bool,
+) -> int:
+    if fixture and date:
+        print("use either --fixture or --date, not both", file=sys.stderr)
         return 1
 
-    print(f"fixture={fixture}", file=sys.stderr)
-    print(f"date={day_context['date']} tz={day_context['timezone']}", file=sys.stderr)
+    if not fixture and not date:
+        # Default: tool workflow for the busy fixture day.
+        date = "2026-11-25"
 
     try:
-        result = generate_agenda(day_context)
+        if fixture:
+            day_context = load_day_context(fixture)
+            print(f"fixture={fixture}", file=sys.stderr)
+            print(
+                f"date={day_context['date']} tz={day_context['timezone']} mode=direct",
+                file=sys.stderr,
+            )
+            result = generate_agenda(day_context)
+        else:
+            settings = load_settings()
+            assert date is not None
+            print(f"date={date} tz={settings.timezone} mode={mode}", file=sys.stderr)
+            result = generate_agenda_for_date(date, mode=mode, settings=settings)
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        print(f"input error: {exc}", file=sys.stderr)
+        return 1
     except LLMError as exc:
         print(f"llm error: {exc}", file=sys.stderr)
         return 2
     except AgendaValidationError as exc:
         print(f"validation error: {exc}", file=sys.stderr)
         return 3
+    except LoopError as exc:
+        print(f"loop error: {exc}", file=sys.stderr)
+        return 4
 
     if raw:
-        print(result["raw_content"], file=sys.stderr)
+        print(result.get("raw_content", ""), file=sys.stderr)
 
     print(json.dumps(result["agenda"], ensure_ascii=False, indent=2))
     print("---", file=sys.stderr)
     print(f"model={result['model']} usage={result['usage']}", file=sys.stderr)
+    if result.get("tool_trace"):
+        print(f"tool_trace={json.dumps(result['tool_trace'], ensure_ascii=False)}", file=sys.stderr)
+    if result.get("iterations") is not None:
+        print(f"iterations={result['iterations']}", file=sys.stderr)
     print("ok: agenda JSON validated", file=sys.stderr)
     return 0
 

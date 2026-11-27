@@ -237,9 +237,9 @@ Secretary-specific prompts while writing:
 
 **Done when:**
 
-- [ ] Agenda works via tool loop on fixtures
-- [ ] Max-iteration exit exists
-- [ ] Eval ≥ baseline (or baseline updated with a written reason)
+- [x] Agenda works via tool loop on fixtures
+- [x] Max-iteration exit exists
+- [x] Eval ≥ baseline (or baseline updated with a written reason)
 
 ---
 

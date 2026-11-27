@@ -19,8 +19,10 @@ Design and learning path: `docs/DESIGN.md`, `docs/LEARNING_PATH.md`, `docs/PROGR
 cd agent_demo
 source .venv/bin/activate               # first time: python3 -m venv .venv && pip install -e ".[dev]"
 python scripts/hello.py
-python -m secretary agenda --fixture fixtures/day_context.json
-python -m evals.run_eval                # agenda eval suite (Step 5)
+python -m secretary agenda --date 2026-11-25 --mode workflow
+python -m secretary agenda --date 2026-11-25 --mode agent
+python -m secretary agenda --fixture fixtures/day_context.json   # direct prompt path
+python -m evals.run_eval
 python -m pytest tests/
 ```
 

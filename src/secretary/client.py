@@ -23,15 +23,20 @@ def complete(
     temperature: float | None = None,
     max_tokens: int | None = None,
     response_format: dict[str, Any] | None = None,
+    tools: list[dict[str, Any]] | None = None,
+    tool_choice: str | dict[str, Any] | None = None,
     timeout_s: float = DEFAULT_TIMEOUT_S,
 ) -> dict[str, Any]:
     """
     Call POST {base}/chat/completions and return a normalized result:
 
         {
-          "content": str,
+          "content": str | None,
+          "tool_calls": list | None,
+          "assistant_message": dict,  # full message to append to history
+          "finish_reason": str | None,
           "model": str,
-          "usage": {"prompt_tokens": int|None, "completion_tokens": int|None, ...},
+          "usage": {...},
           "raw": <full JSON>,
         }
     """
@@ -48,6 +53,10 @@ def complete(
         payload["max_tokens"] = max_tokens
     if response_format is not None:
         payload["response_format"] = response_format
+    if tools is not None:
+        payload["tools"] = tools
+    if tool_choice is not None:
+        payload["tool_choice"] = tool_choice
 
     url = f"{cfg.mammouth_base_url}/chat/completions"
     headers = {
@@ -83,10 +92,26 @@ def complete(
     except ValueError as exc:
         raise LLMError("LLM returned non-JSON body") from exc
 
-    content = _extract_content(data)
+    choices = data.get("choices") or []
+    if not choices:
+        raise LLMError(f"LLM response missing choices: {data!r}")
+
+    choice = choices[0]
+    message = choice.get("message") or {}
+    content = _extract_content(message)
+    tool_calls = message.get("tool_calls") or None
     usage = data.get("usage") or {}
+
+    # Preserve the full assistant message for history (incl. tool_calls).
+    assistant_message = dict(message)
+    if "role" not in assistant_message:
+        assistant_message["role"] = "assistant"
+
     return {
         "content": content,
+        "tool_calls": tool_calls,
+        "assistant_message": assistant_message,
+        "finish_reason": choice.get("finish_reason"),
         "model": data.get("model") or pinned_model,
         "usage": {
             "prompt_tokens": usage.get("prompt_tokens"),
@@ -97,16 +122,11 @@ def complete(
     }
 
 
-def _extract_content(data: dict[str, Any]) -> str:
-    choices = data.get("choices") or []
-    if not choices:
-        raise LLMError(f"LLM response missing choices: {data!r}")
-    message = choices[0].get("message") or {}
+def _extract_content(message: dict[str, Any]) -> str | None:
     content = message.get("content")
     if content is None:
-        raise LLMError(f"LLM response missing message.content: {data!r}")
+        return None
     if isinstance(content, list):
-        # Some providers return content parts
         parts = []
         for part in content:
             if isinstance(part, dict) and part.get("type") == "text":
