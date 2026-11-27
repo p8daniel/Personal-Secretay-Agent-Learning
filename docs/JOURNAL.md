@@ -11,3 +11,4 @@ Short notes after each session.
 | 2026-11-26 | Step 5: 8 agenda cases, code graders only; baseline 10.0/10 — “done” is now a score, not a vibe. |
 | 2026-11-26 | Step 6: tool descriptions need when-not-to-use; verbose mock payloads (~4k events JSON) set up context pressure later. |
 | 2026-11-26 | Step 7: workflow = deterministic tools then summarize; agent = tool_calls loop with max 8 iters; compact results before re-injecting. Eval still 10/10. |
+| 2026-11-27 | Step 8: email bodies = untrusted XML data; truncate in `get_email`; write tools not registered; injection fixture must flag risk + never call writes. |

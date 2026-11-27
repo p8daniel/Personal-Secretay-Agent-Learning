@@ -3,25 +3,57 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 
 from secretary.tools.calendar import LIST_EVENTS_SCHEMA, list_events
+from secretary.tools.mail import (
+    GET_EMAIL_SCHEMA,
+    LIST_EMAILS_SCHEMA,
+    get_email,
+    list_emails,
+)
 from secretary.tools.tasks import LIST_TASKS_SCHEMA, list_tasks
 
 ToolFn = Callable[..., dict[str, Any]]
 
+# Read-only tools only. Write tools (create_event, etc.) are intentionally absent
+# until Step 10 + HITL — so injection emails cannot trigger them via registry.
 _HANDLERS: dict[str, ToolFn] = {
     "list_events": lambda **kwargs: list_events(str(kwargs["date"])),
     "list_tasks": lambda **kwargs: list_tasks(str(kwargs.get("status") or "open")),
+    "list_emails": lambda **kwargs: list_emails(int(kwargs.get("limit") or 10)),
+    "get_email": lambda **kwargs: get_email(str(kwargs["id"])),
 }
 
+_SCHEMA_BY_NAME: dict[str, dict[str, Any]] = {
+    "list_events": LIST_EVENTS_SCHEMA,
+    "list_tasks": LIST_TASKS_SCHEMA,
+    "list_emails": LIST_EMAILS_SCHEMA,
+    "get_email": GET_EMAIL_SCHEMA,
+}
 
-def tool_schemas() -> list[dict[str, Any]]:
-    """Schemas registered for the model (read-only tools in Step 6)."""
-    return [
-        _openai_tool(LIST_EVENTS_SCHEMA),
-        _openai_tool(LIST_TASKS_SCHEMA),
-    ]
+# Default surface for general agent work (calendar + tasks). Mail is opt-in.
+DEFAULT_TOOL_NAMES = ("list_events", "list_tasks")
+MAIL_TOOL_NAMES = ("list_emails", "get_email")
+WRITE_TOOL_NAMES = (
+    "create_event",
+    "update_event",
+    "delete_event",
+    "complete_task",
+    "send_email",
+)
+
+
+def tool_schemas(names: Iterable[str] | None = None) -> list[dict[str, Any]]:
+    """Schemas registered for the model. Default = calendar/tasks only."""
+    selected = list(names) if names is not None else list(DEFAULT_TOOL_NAMES)
+    out: list[dict[str, Any]] = []
+    for name in selected:
+        schema = _SCHEMA_BY_NAME.get(name)
+        if schema is None:
+            raise ValueError(f"unknown tool schema: {name}")
+        out.append(_openai_tool(schema))
+    return out
 
 
 def registered_tool_names() -> list[str]:
@@ -35,6 +67,16 @@ def execute_tool(name: str, arguments: dict[str, Any] | str | None = None) -> di
     Returns a result dict. On failure, returns ok=False with error (caller can
     map this to is_error for the model in Step 7/12).
     """
+    if name in WRITE_TOOL_NAMES:
+        return {
+            "ok": False,
+            "tool": name,
+            "error": (
+                f"write tool {name!r} is not registered "
+                "(HITL write tools come in Step 10)"
+            ),
+            "known_tools": registered_tool_names(),
+        }
     if name not in _HANDLERS:
         return {
             "ok": False,

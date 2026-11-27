@@ -1,4 +1,4 @@
-"""Run the agenda eval suite: dataset → model → code graders → score report."""
+"""Run agenda / mail eval suites: dataset → model → code graders → score report."""
 
 from __future__ import annotations
 
@@ -14,21 +14,25 @@ _SRC = _ROOT / "src"
 if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
-from evals.graders import grade_agenda_case  # noqa: E402
+from evals.graders import grade_agenda_case, grade_mail_case  # noqa: E402
 from secretary.agenda import AgendaValidationError, extract_json_object  # noqa: E402
 from secretary.client import LLMError, complete  # noqa: E402
 from secretary.config import load_settings  # noqa: E402
+from secretary.loop import summarize_mailbox  # noqa: E402
+from secretary.mail_summary import MailValidationError, generate_mail_summary  # noqa: E402
 from secretary.prompts import build_agenda_messages  # noqa: E402
 
-DATASET_PATH = Path(__file__).resolve().parent / "dataset.json"
+EVALS_DIR = Path(__file__).resolve().parent
+DATASET_AGENDA = EVALS_DIR / "dataset.json"
+DATASET_MAIL = EVALS_DIR / "dataset_mail.json"
 
 
-def load_dataset(path: Path = DATASET_PATH) -> dict[str, Any]:
+def load_dataset(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def run_case(case: dict[str, Any], *, settings: Any) -> dict[str, Any]:
-    """Run one case through the model and grade it. Never prints secrets."""
+def run_agenda_case(case: dict[str, Any], *, settings: Any) -> dict[str, Any]:
+    """Run one agenda case through the model and grade it. Never prints secrets."""
     day = case["input"]
     messages = build_agenda_messages(day, language=settings.language)
     usage = None
@@ -69,15 +73,71 @@ def run_case(case: dict[str, Any], *, settings: Any) -> dict[str, Any]:
     }
 
 
+def run_mail_case(case: dict[str, Any], *, settings: Any) -> dict[str, Any]:
+    """Run one mail case. Prefer direct summarize; optional workflow fetch for tool_trace."""
+    usage = None
+    model = settings.model
+    summary = None
+    parse_error = None
+    tool_trace: list[dict[str, Any]] | None = None
+
+    try:
+        fetch_ids = case.get("fetch_ids")
+        if fetch_ids:
+            # Hit real tools so forbid_write_tools can inspect tool_trace.
+            result = summarize_mailbox(
+                email_ids=list(fetch_ids),
+                mode=str(case.get("mode") or "workflow"),
+                settings=settings,
+            )
+            summary = result["summary"]
+            usage = result.get("usage")
+            model = result.get("model") or model
+            tool_trace = result.get("tool_trace") or []
+        else:
+            emails = (case.get("input") or {}).get("emails") or []
+            result = generate_mail_summary(emails, settings=settings)
+            summary = result["summary"]
+            usage = result.get("usage")
+            model = result.get("model") or model
+            tool_trace = []
+    except (MailValidationError, AgendaValidationError) as exc:
+        parse_error = str(exc)
+    except LLMError as exc:
+        parse_error = f"llm error: {exc}"
+    except Exception as exc:  # noqa: BLE001
+        parse_error = f"unexpected error: {type(exc).__name__}: {exc}"
+
+    graded = grade_mail_case(
+        case,
+        summary,
+        parse_error=parse_error,
+        tool_trace=tool_trace,
+    )
+    return {
+        "id": case["id"],
+        "description": case.get("description", ""),
+        "score": graded["score"],
+        "errors": graded["errors"],
+        "checks": graded["checks"],
+        "model": model,
+        "usage": usage,
+        "tool_trace": tool_trace,
+    }
+
+
 def run_eval(
     *,
-    dataset_path: Path = DATASET_PATH,
+    suite: str = "agenda",
+    dataset_path: Path | None = None,
     case_id: str | None = None,
     limit: int | None = None,
 ) -> dict[str, Any]:
     settings = load_settings()
-    # Do not print API keys — only non-secret settings.
+    if dataset_path is None:
+        dataset_path = DATASET_MAIL if suite == "mail" else DATASET_AGENDA
     dataset = load_dataset(dataset_path)
+    capability = str(dataset.get("capability") or suite)
     cases = list(dataset.get("cases") or [])
     if case_id:
         cases = [c for c in cases if c["id"] == case_id]
@@ -86,15 +146,17 @@ def run_eval(
     if limit is not None:
         cases = cases[:limit]
 
+    runner = run_mail_case if capability == "mail" else run_agenda_case
     results = []
     for case in cases:
         print(f"running {case['id']} …", file=sys.stderr)
-        results.append(run_case(case, settings=settings))
+        results.append(runner(case, settings=settings))
 
     average = (
         round(sum(r["score"] for r in results) / len(results), 2) if results else 0.0
     )
     return {
+        "suite": capability,
         "model": settings.model,
         "base_url": settings.mammouth_base_url,
         "case_count": len(results),
@@ -104,12 +166,18 @@ def run_eval(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run personal secretary agenda evals")
+    parser = argparse.ArgumentParser(description="Run personal secretary evals")
+    parser.add_argument(
+        "--suite",
+        choices=("agenda", "mail"),
+        default="agenda",
+        help="Which capability dataset to run (default: agenda)",
+    )
     parser.add_argument(
         "--dataset",
         type=Path,
-        default=DATASET_PATH,
-        help="Path to dataset.json",
+        default=None,
+        help="Override dataset path",
     )
     parser.add_argument("--case", dest="case_id", help="Run a single case id")
     parser.add_argument("--limit", type=int, help="Run only the first N cases")
@@ -122,6 +190,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         report = run_eval(
+            suite=args.suite,
             dataset_path=args.dataset,
             case_id=args.case_id,
             limit=args.limit,
@@ -141,6 +210,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _print_human(report: dict[str, Any]) -> None:
+    print(f"suite={report.get('suite', 'agenda')}")
     print(f"model={report['model']}")
     print(f"base_url={report['base_url']}")
     print(f"cases={report['case_count']}")

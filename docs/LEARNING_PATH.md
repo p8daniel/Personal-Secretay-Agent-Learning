@@ -256,9 +256,9 @@ Secretary-specific prompts while writing:
 
 **Done when:**
 
-- [ ] Injection fixture does **not** trigger calendar writes (writes not even registered yet — still assert no tool_use of write tools)
-- [ ] Summaries code-grade cleanly
-- [ ] DESIGN trust boundary updated if needed
+- [x] Injection fixture does **not** trigger calendar writes (writes not even registered yet — still assert no tool_use of write tools)
+- [x] Summaries code-grade cleanly
+- [x] DESIGN trust boundary updated if needed
 
 ---
 

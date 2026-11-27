@@ -22,18 +22,22 @@ python scripts/hello.py
 python -m secretary agenda --date 2026-11-25 --mode workflow
 python -m secretary agenda --date 2026-11-25 --mode agent
 python -m secretary agenda --fixture fixtures/day_context.json   # direct prompt path
+python -m secretary mail --limit 5 --mode workflow
+python -m secretary mail --id mail_injection --mode workflow    # injection hygiene
 python -m evals.run_eval
+python -m evals.run_eval --suite mail
 python -m pytest tests/
 ```
 
 If you see `No module named secretary.__main__`, you activated the wrong `.venv` (use `agent_demo/.venv`, or reinstall into the parent venv with `pip install -e ".[dev]"`).
 
-Agenda quality is judged by `python -m evals.run_eval` against `evals/BASELINE.md` — not by eyeballing.
+Agenda quality is judged by `python -m evals.run_eval` against `evals/BASELINE.md` — not by eyeballing.  
+Mail quality: `python -m evals.run_eval --suite mail` (injection → risk flag + zero write tools).
 
 ## Layout
 
 - `src/secretary/` — application code
-- `src/secretary/tools/` — mock tools (`list_events`, `list_tasks`; read-only until Step 10)
-- `fixtures/` — `calendar.json`, `tasks.json`, day contexts, mail later
+- `src/secretary/tools/` — mock tools (`list_events`, `list_tasks`, `list_emails`, `get_email`; writes only after Step 10 HITL)
+- `fixtures/` — `calendar.json`, `tasks.json`, `emails.json`, day contexts
 - `evals/` — graded cases + baseline
 - `data/` — local memory (gitignored)

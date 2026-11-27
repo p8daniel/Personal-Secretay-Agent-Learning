@@ -78,7 +78,13 @@ def test_execute_tool_list_tasks_json_args():
     assert result["tasks"][0]["id"] == "tsk_done"
 
 
-def test_execute_unknown_tool():
+def test_execute_write_tool_not_registered():
     result = execute_tool("send_email", {})
+    assert result["ok"] is False
+    assert "not registered" in result["error"]
+
+
+def test_execute_truly_unknown_tool():
+    result = execute_tool("fly_to_moon", {})
     assert result["ok"] is False
     assert "unknown tool" in result["error"]
