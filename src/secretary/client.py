@@ -53,6 +53,7 @@ def complete(
         payload["max_tokens"] = max_tokens
     if response_format is not None:
         payload["response_format"] = response_format
+    # Send tools alongside messages so the model can emit tool_calls this turn.
     if tools is not None:
         payload["tools"] = tools
     if tool_choice is not None:
@@ -102,7 +103,8 @@ def complete(
     tool_calls = message.get("tool_calls") or None
     usage = data.get("usage") or {}
 
-    # Preserve the full assistant message for history (incl. tool_calls).
+    # Preserve the FULL assistant message for history (content + tool_calls).
+    # Do not strip fields: the loop must append this object unchanged.
     assistant_message = dict(message)
     if "role" not in assistant_message:
         assistant_message["role"] = "assistant"
@@ -110,7 +112,7 @@ def complete(
     return {
         "content": content,
         "tool_calls": tool_calls,
-        "assistant_message": assistant_message,
+        "assistant_message": assistant_message,  # pass-through for messages.append(...)
         "finish_reason": choice.get("finish_reason"),
         "model": data.get("model") or pinned_model,
         "usage": {

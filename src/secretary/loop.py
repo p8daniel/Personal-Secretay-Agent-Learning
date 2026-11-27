@@ -109,6 +109,7 @@ def _agent_agenda(
         + "(plus d'appels d'outils)."
     )
 
+    # Conversation history grows each turn: system/user, then assistant (+ tools).
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": system},
         {
@@ -120,6 +121,7 @@ def _agent_agenda(
         },
     ]
 
+    # Tool schemas offered to the model (OpenAI-compatible "tools" array).
     tools = tool_schemas()
     tool_trace: list[dict[str, Any]] = []
     usage_total = {
@@ -129,14 +131,17 @@ def _agent_agenda(
     }
     model = settings.model
 
+    # Stop conditions: final agenda JSON (end_turn-like) OR max_iterations.
     for iteration in range(1, max_iterations + 1):
         # After tools have been used, prefer a final JSON answer.
         use_json_format = any(t.get("tool") for t in tool_trace)
+
+        # --- Send tools + messages (one model turn) ---
         try:
             result = complete(
-                messages,
+                messages,  # full history so far
                 settings=settings,
-                tools=tools,
+                tools=tools,  # available actions for this turn
                 tool_choice="auto",
                 max_tokens=2048,
                 response_format={"type": "json_object"} if use_json_format else None,
@@ -152,14 +157,20 @@ def _agent_agenda(
 
         _accumulate_usage(usage_total, result.get("usage"))
         model = result.get("model") or model
+
+        # --- Preserve full assistant content arrays / message ---
+        # Must keep the whole assistant message (content AND tool_calls).
+        # Dropping tool_calls (or only keeping text) breaks the next turn.
         assistant_message = result["assistant_message"]
         messages.append(assistant_message)
 
+        # --- On tool_use: execute, append tool_result with matching ids ---
         tool_calls = result.get("tool_calls") or []
         if tool_calls:
             for call in tool_calls:
+                # call_id pairs this result with the model's tool_use / tool_call.
                 name, args, call_id = _parse_tool_call(call)
-                tool_result = execute_tool(name, args)
+                tool_result = execute_tool(name, args)  # app runs the tool, not the model
                 tool_trace.append(
                     {
                         "iteration": iteration,
@@ -169,6 +180,7 @@ def _agent_agenda(
                         "count": tool_result.get("count"),
                     }
                 )
+                # tool_call_id MUST match the id from the assistant tool_call above.
                 messages.append(
                     {
                         "role": "tool",
@@ -179,8 +191,10 @@ def _agent_agenda(
                         ),
                     }
                 )
+            # More turns needed: model will see tool results on the next iteration.
             continue
 
+        # --- Stop on end_turn-like outcome: no tool_calls, final content ---
         content = result.get("content") or ""
         if not content.strip():
             raise LoopError(
@@ -197,6 +211,7 @@ def _agent_agenda(
         if errors:
             raise AgendaValidationError("; ".join(errors))
 
+        # Happy path exit: model finished without requesting more tools.
         return {
             "agenda": agenda,
             "usage": usage_total,
@@ -207,12 +222,14 @@ def _agent_agenda(
             "tool_trace": tool_trace,
         }
 
+    # --- Stop on max iterations (hard safety cap) ---
     raise LoopError(
         f"agent exceeded max_iterations={max_iterations} without a final agenda JSON"
     )
 
 
 def _parse_tool_call(call: dict[str, Any]) -> tuple[str, dict[str, Any], str]:
+    """Extract (name, args, call_id). call_id must be echoed on the tool result."""
     call_id = str(call.get("id") or "")
     function = call.get("function") or {}
     name = str(function.get("name") or "")
