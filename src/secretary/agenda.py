@@ -7,9 +7,12 @@ import re
 from pathlib import Path
 from typing import Any
 
-from secretary.client import LLMError, complete
+from collections.abc import Callable
+
+from secretary.client import LLMError, complete, complete_stream
 from secretary.config import Settings, load_settings
 from secretary.prompts import build_agenda_messages
+from secretary.streaming import StreamInterrupted
 
 BLOCK_TYPES = frozenset({"meeting", "focus", "break", "travel", "other"})
 _FENCE_RE = re.compile(r"```(?:json)?\s*([\s\S]*?)\s*```", re.IGNORECASE)
@@ -142,23 +145,49 @@ def generate_agenda(
     day_context: dict[str, Any],
     *,
     settings: Settings | None = None,
+    stream: bool = False,
+    on_delta: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
     """Call the LLM and return a validated agenda dict."""
     cfg = settings or load_settings()
     messages = build_agenda_messages(day_context, language=cfg.language)
 
-    try:
-        result = complete(
-            messages,
-            settings=cfg,
-            max_tokens=2048,
-            response_format={"type": "json_object"},
-        )
-    except LLMError:
-        # Some gateways reject response_format; retry without it.
-        result = complete(messages, settings=cfg, max_tokens=2048)
+    if stream:
+        # --- Learn: stream for UX; commit assistant only after stream completes ---
+        # Partials never enter `messages` history (assembler discards on interrupt).
+        try:
+            try:
+                result = complete_stream(
+                    messages,
+                    settings=cfg,
+                    max_tokens=2048,
+                    response_format={"type": "json_object"},
+                    on_delta=on_delta,
+                )
+            except LLMError:
+                result = complete_stream(
+                    messages,
+                    settings=cfg,
+                    max_tokens=2048,
+                    on_delta=on_delta,
+                )
+        except StreamInterrupted as exc:
+            raise AgendaValidationError(f"stream interrupted: {exc}") from exc
+        streamed = True
+    else:
+        try:
+            result = complete(
+                messages,
+                settings=cfg,
+                max_tokens=2048,
+                response_format={"type": "json_object"},
+            )
+        except LLMError:
+            # Some gateways reject response_format; retry without it.
+            result = complete(messages, settings=cfg, max_tokens=2048)
+        streamed = False
 
-    agenda = extract_json_object(result["content"])
+    agenda = extract_json_object(result["content"] or "")
     errors = validate_agenda(
         agenda,
         expected_date=str(day_context.get("date")),
@@ -172,4 +201,7 @@ def generate_agenda(
         "usage": result["usage"],
         "model": result["model"],
         "raw_content": result["content"],
+        "streamed": streamed,
+        # History-safe message — only present after a committed stream/non-stream call.
+        "assistant_message": result.get("assistant_message"),
     }

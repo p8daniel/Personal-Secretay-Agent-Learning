@@ -182,8 +182,17 @@ Outputs must be **machine-checkable**. Do not assert exact prose; assert schema 
 | Latency target (agenda, fixtures) | ≤ 20 s wall clock on home network | Soft goal |
 | Latency target (email ×5 msgs) | ≤ 30 s | Truncate bodies in tool layer |
 | Monthly cost ceiling (personal) | Stay within Mammouth included API credits + small top-up if needed | Instrument tokens per call (Step 12) |
-| Max agent loop iterations | 8 | Hard stop; return partial + error |
+| Max agent loop iterations | 8 | Hard stop; return partial + error (`context_budget.MAX_AGENT_TURNS`) |
+| Compact policy | Compact tool results **every** tool turn; prune `get_email` bodies after summary / when transcript ≥12 msgs | Measure with `scripts/measure_context.py` |
 | Prompt caching | Prefer stable system prompt + tool defs | When provider supports it |
+
+### Prune / compact policy (Step 11)
+
+1. **Mock tools are fat on purpose** (`fat_fixture` meta, inflated notes/blobs).
+2. **Before the model sees a tool result again**, run `compact_tool_result` (slim events/tasks; drop provider blobs).
+3. **After mail summarize**, call `prune_email_bodies_after_summary` — keep headers + summary JSON only.
+4. **Streaming**: buffer deltas for UX; `StreamAssembler.commit()` only after finish / `[DONE]`; `discard()` on interrupt so history never gets a partial assistant turn.
+5. **Hard stop** at 8 agent iterations; if soft char budget exceeded, surface “context full — narrow the request”.
 
 ---
 
@@ -230,7 +239,8 @@ Default CLI: `--approve` never implied; interactive `y/N` or explicit `--approve
 | Workflow vs agent (agenda) | **Workflow first** (list_events → list_tasks → structured agenda); optional agent routing later | Simplest pattern that meets success criteria |
 | Wiring path | Local Python loop + HTTP client to Mammouth (OpenAI-compatible). Thin adapter so Anthropic Messages API can be swapped later | Matches subscription; keeps portability |
 | Memory scope | **Stateless** per CLI invocation for agenda/email; **small external JSON** (`data/memory.json`) for **dismissed reminder task ids only** — no chat transcripts | Avoid unbounded context; enough for reminders (Step 9) |
-| Streaming | Optional later for long narrative; v1 **non-streaming** JSON responses | Simpler; fewer partial-state bugs |
+| Streaming | Optional for agenda direct path (`--stream`); assemble then commit; discard on interrupt | Tool loops stay non-streaming (need full tool_calls) |
+| Context budget (Step 11) | Fat mock tools → `compact_tool_result` every turn; prune email bodies after summarize; max **8** agent turns; soft prompt budget ~120k chars | Prevent unbounded history / token blowups |
 | Live mail | Fixtures first; then **IMAP read-only** | Real mail without OAuth complexity |
 | Live calendar | Fixtures until Step 14; MCP/CalDAV only after HITL proven on mocks | Course order + safety |
 | Interface | CLI entrypoints: `agenda`, `mail`, `remind`, `propose-schedule`, `morning-brief` | Clear jobs; not a free-form chat blob |

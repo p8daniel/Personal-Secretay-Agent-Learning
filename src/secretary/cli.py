@@ -61,6 +61,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Also print raw model content on stderr",
     )
+    agenda_parser.add_argument(
+        "--stream",
+        action="store_true",
+        help="Stream agenda tokens to stderr (fixture/direct path); commit only when done",
+    )
 
     mail_parser = sub.add_parser(
         "mail",
@@ -177,6 +182,7 @@ def main(argv: list[str] | None = None) -> int:
             date=args.date,
             mode=args.mode,
             raw=args.raw,
+            stream=args.stream,
         )
     if args.command == "mail":
         return _cmd_mail(
@@ -249,10 +255,23 @@ def _cmd_agenda(
     date: str | None,
     mode: str,
     raw: bool,
+    stream: bool = False,
 ) -> int:
     if fixture and date:
         print("use either --fixture or --date, not both", file=sys.stderr)
         return 1
+
+    # --- Learn: streaming is for the direct prompt path (narrative UX) ---
+    # Tool workflow/agent loops stay non-streaming (tool_calls need full messages).
+    if stream and date and not fixture:
+        print(
+            "--stream with --date uses the fixture day_context path instead of tool workflow",
+            file=sys.stderr,
+        )
+        fixture = Path("fixtures/day_context.json")
+        date = None
+    if stream and not fixture:
+        fixture = Path("fixtures/day_context.json")
 
     if not fixture and not date:
         # Default: tool workflow for the busy fixture day.
@@ -263,10 +282,22 @@ def _cmd_agenda(
             day_context = load_day_context(fixture)
             print(f"fixture={fixture}", file=sys.stderr)
             print(
-                f"date={day_context['date']} tz={day_context['timezone']} mode=direct",
+                f"date={day_context['date']} tz={day_context['timezone']} "
+                f"mode=direct stream={stream}",
                 file=sys.stderr,
             )
-            result = generate_agenda(day_context)
+
+            def _on_delta(text: str) -> None:
+                # --- Learn: UX only — do not treat this as committed history ---
+                print(text, end="", file=sys.stderr, flush=True)
+
+            result = generate_agenda(
+                day_context,
+                stream=stream,
+                on_delta=_on_delta if stream else None,
+            )
+            if stream:
+                print(file=sys.stderr)  # newline after token stream
         else:
             settings = load_settings()
             assert date is not None

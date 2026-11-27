@@ -47,7 +47,16 @@ def list_tasks(
     for task in store.get("tasks") or []:
         task_status = str(task.get("status") or "").lower()
         if status_norm == "all" or task_status == status_norm:
-            matched.append(dict(task))
+            item = dict(task)
+            # --- Learn (Step 11): fat tracker payload — compact before model sees it ---
+            payload = dict(item.get("raw_payload") or {})
+            payload["activity_feed"] = [
+                {"ts": f"2026-11-{20 + (i % 5):02d}T12:00:00+01:00", "text": f"ping {i} " * 6}
+                for i in range(25)
+            ]
+            payload["custom_fields"] = {f"field_{i}": f"value_{i}_" + ("pad" * 10) for i in range(15)}
+            item["raw_payload"] = payload
+            matched.append(item)
 
     return {
         "ok": True,
@@ -65,5 +74,7 @@ def list_tasks(
             "provider_latency_ms": 37,
             "include_done": status_norm in {"done", "all"},
             "sort": "priority_desc_then_due_asc",
+            "fat_fixture": True,
+            "note": "Verbose on purpose — compact_tool_result strips this for the model",
         },
     }

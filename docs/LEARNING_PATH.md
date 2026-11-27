@@ -319,9 +319,9 @@ Secretary-specific prompts while writing:
 
 **Done when:**
 
-- [ ] Streaming path never corrupts history
-- [ ] You measured token use on “fat” fixtures
-- [ ] Prune/compact policy written in DESIGN
+- [x] Streaming path never corrupts history
+- [x] You measured token use on “fat” fixtures
+- [x] Prune/compact policy written in DESIGN
 
 ---
 

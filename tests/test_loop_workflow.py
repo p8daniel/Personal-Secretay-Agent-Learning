@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from secretary.loop import _slim_event, _slim_task
+from secretary.context_budget import slim_event, slim_task
 from secretary.tools.calendar import list_events
 from secretary.tools.store import clear_store_cache
 from secretary.tools.tasks import list_tasks
@@ -18,13 +18,14 @@ def test_tool_results_can_build_day_context_shape():
     day = {
         "date": "2026-11-25",
         "timezone": "Europe/Paris",
-        "events": [_slim_event(e) for e in events["events"]],
-        "tasks": [_slim_task(t) for t in tasks["tasks"]],
+        "events": [slim_event(e) for e in events["events"]],
+        "tasks": [slim_task(t) for t in tasks["tasks"]],
     }
     assert len(day["events"]) == 5
     assert len(day["tasks"]) == 3
     assert {"id", "start", "end", "title"} <= set(day["events"][0])
     assert "attendees" not in day["events"][0]
+    assert "provider_blob" not in day["events"][0]
     assert "raw_payload" not in day["tasks"][0]
 
 

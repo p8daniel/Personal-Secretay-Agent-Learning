@@ -14,3 +14,4 @@ Short notes after each session.
 | 2026-11-27 | Step 8: email bodies = untrusted XML data; truncate in `get_email`; write tools not registered; injection fixture must flag risk + never call writes. |
 | 2026-11-27 | Step 9: memory scope = dismissed task ids only in `data/memory.json`; filter before LLM; skill loads morning-brief on demand (not always-on). |
 | 2026-11-27 | Step 10: propose JSON with needs_confirmation=true; writes only via execute_tool(approved=True) after HITL; fixtures never mutated (overlay). |
+| 2026-11-27 | Step 11: stream = buffer then commit (discard on interrupt); fat tools + compact every turn; prune email bodies after summarize; max 8 turns. |

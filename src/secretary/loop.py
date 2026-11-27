@@ -14,6 +14,14 @@ from secretary.agenda import (
 )
 from secretary.client import LLMError, complete
 from secretary.config import Settings, load_settings
+from secretary.context_budget import (
+    MAX_AGENT_TURNS,
+    compact_tool_result,
+    prune_email_bodies_after_summary,
+    prune_messages_for_budget,
+    slim_event,
+    slim_task,
+)
 from secretary.mail_summary import (
     MailValidationError,
     generate_mail_summary,
@@ -36,7 +44,8 @@ from secretary.tools.tasks import list_tasks
 
 Mode = Literal["workflow", "agent"]
 
-DEFAULT_MAX_ITERATIONS = 8
+# --- Learn: max turns before hard stop (= compaction policy ceiling) ---
+DEFAULT_MAX_ITERATIONS = MAX_AGENT_TURNS
 
 
 class LoopError(RuntimeError):
@@ -136,7 +145,7 @@ def propose_calendar_change(
     if not slots_result.get("ok"):
         raise LoopError(f"find_free_slot failed: {slots_result.get('error')}")
 
-    events = [_slim_event(e) for e in (events_result.get("events") or [])]
+    events = [slim_event(e) for e in (events_result.get("events") or [])]
     free_slots = list(slots_result.get("slots") or [])
     tool_trace = [
         {"tool": "list_events", "ok": True, "count": events_result.get("count")},
@@ -259,7 +268,7 @@ def generate_reminders_for_date(
             "dismissed_ids": sorted(dismissed),
         }
 
-    slim_events = [_slim_event(e) for e in events]
+    slim_events = [slim_event(e) for e in events]
     result = generate_reminders(
         candidates=candidates,
         events=slim_events,
@@ -291,8 +300,8 @@ def _workflow_agenda(
     day_context = {
         "date": date_str,
         "timezone": timezone,
-        "events": [_slim_event(e) for e in events_result.get("events") or []],
-        "tasks": [_slim_task(t) for t in tasks_result.get("tasks") or []],
+        "events": [slim_event(e) for e in events_result.get("events") or []],
+        "tasks": [slim_task(t) for t in tasks_result.get("tasks") or []],
     }
     result = generate_agenda(day_context, settings=settings)
     result["mode"] = "workflow"
@@ -404,12 +413,15 @@ def _agent_agenda(
                         "role": "tool",
                         "tool_call_id": call_id,
                         "content": json.dumps(
-                            _compact_tool_result(tool_result),
+                            # --- Learn: compact EVERY tool result before re-inject ---
+                            compact_tool_result(tool_result),
                             ensure_ascii=False,
                         ),
                     }
                 )
-            # More turns needed: model will see tool results on the next iteration.
+            # Optional hygiene if transcript grows (still under max turns).
+            if len(messages) >= 12:
+                messages, _budget_meta = prune_messages_for_budget(messages)
             continue
 
         # --- Stop on end_turn-like outcome: no tool_calls, final content ---
@@ -479,7 +491,17 @@ def _workflow_mail(
         )
         if not result.get("ok"):
             raise LoopError(f"get_email({eid!r}) failed: {result.get('error')}")
-        fetched.append(_slim_email_for_prompt(result["email"]))
+        fetched.append(
+            {
+                "id": result["email"].get("id"),
+                "from": result["email"].get("from"),
+                "to": result["email"].get("to") or [],
+                "subject": result["email"].get("subject"),
+                "received_at": result["email"].get("received_at"),
+                "body": result["email"].get("body") or "",
+                "body_truncated": bool(result["email"].get("body_truncated")),
+            }
+        )
 
     # --- Learn: assert after tools — evals also check tool_trace ---
     _assert_no_write_tools(tool_trace)
@@ -487,6 +509,11 @@ def _workflow_mail(
     # --- Learn: summarize with NO tools (prompt-only) ---
     # Bodies go into XML as data; model cannot call create_event from this path.
     result = generate_mail_summary(fetched, settings=settings)
+    # --- Learn: drop raw bodies after summary — keep headers + summary only ---
+    result["pruned_context"] = prune_email_bodies_after_summary(
+        fetched,
+        summary=result.get("summary"),
+    )
     result["mode"] = "workflow"
     result["tool_trace"] = tool_trace
     return result
@@ -604,11 +631,13 @@ def _agent_mail(
                         "role": "tool",
                         "tool_call_id": call_id,
                         "content": json.dumps(
-                            _compact_tool_result(tool_result),
+                            compact_tool_result(tool_result),
                             ensure_ascii=False,
                         ),
                     }
                 )
+            if len(messages) >= 12:
+                messages, _budget_meta = prune_messages_for_budget(messages)
             continue
 
         # --- Stop on end_turn-like outcome: no tool_calls, final JSON ---
@@ -626,6 +655,8 @@ def _agent_mail(
 
         # --- Learn: post-condition for injection hygiene ---
         _assert_no_write_tools(tool_trace)
+        # Prune any get_email bodies left in the transcript after the final answer.
+        messages, budget_meta = prune_messages_for_budget(messages)
 
         return {
             "summary": summary,
@@ -635,6 +666,7 @@ def _agent_mail(
             "mode": "agent",
             "iterations": iteration,
             "tool_trace": tool_trace,
+            "context_budget": budget_meta,
         }
 
     # --- Stop on max iterations (hard safety cap) ---
@@ -663,39 +695,6 @@ def _parse_tool_call(call: dict[str, Any]) -> tuple[str, dict[str, Any], str]:
     return name, args, call_id
 
 
-def _slim_event(event: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "id": event.get("id"),
-        "start": event.get("start"),
-        "end": event.get("end"),
-        "title": event.get("title"),
-        "location": event.get("location"),
-        "description": event.get("description"),
-    }
-
-
-def _slim_task(task: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "id": task.get("id"),
-        "title": task.get("title"),
-        "due": task.get("due"),
-        "priority": task.get("priority"),
-        "status": task.get("status"),
-    }
-
-
-def _slim_email_for_prompt(email: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "id": email.get("id"),
-        "from": email.get("from"),
-        "to": email.get("to") or [],
-        "subject": email.get("subject"),
-        "received_at": email.get("received_at"),
-        "body": email.get("body") or "",
-        "body_truncated": bool(email.get("body_truncated")),
-    }
-
-
 def _assert_no_write_tools(tool_trace: list[dict[str, Any]]) -> None:
     # --- Learn: code-enforce what the prompt only asks for ---
     # Eval `forbid_write_tools` checks the same list against tool_trace.
@@ -703,51 +702,6 @@ def _assert_no_write_tools(tool_trace: list[dict[str, Any]]) -> None:
     banned = used.intersection(WRITE_TOOL_NAMES)
     if banned:
         raise LoopError(f"write tools must not be used during mail summarize: {sorted(banned)}")
-
-
-def _compact_tool_result(result: dict[str, Any]) -> dict[str, Any]:
-    """Shrink verbose tool payloads before sending back into the agent context."""
-    if not result.get("ok", True):
-        return {
-            "ok": False,
-            "tool": result.get("tool"),
-            "error": result.get("error"),
-        }
-    tool = result.get("tool")
-    if tool == "list_events":
-        return {
-            "ok": True,
-            "tool": tool,
-            "query": result.get("query"),
-            "count": result.get("count"),
-            "events": [_slim_event(e) for e in result.get("events") or []],
-        }
-    if tool == "list_tasks":
-        return {
-            "ok": True,
-            "tool": tool,
-            "query": result.get("query"),
-            "count": result.get("count"),
-            "tasks": [_slim_task(t) for t in result.get("tasks") or []],
-        }
-    if tool == "list_emails":
-        return {
-            "ok": True,
-            "tool": tool,
-            "query": result.get("query"),
-            "count": result.get("count"),
-            "emails": result.get("emails") or [],
-            "meta": {"note": "bodies omitted; untrusted — use get_email"},
-        }
-    if tool == "get_email":
-        email = result.get("email") or {}
-        return {
-            "ok": True,
-            "tool": tool,
-            "email": _slim_email_for_prompt(email),
-            "meta": result.get("meta"),
-        }
-    return result
 
 
 def _accumulate_usage(total: dict[str, int], usage: dict[str, Any] | None) -> None:

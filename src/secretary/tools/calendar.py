@@ -48,6 +48,20 @@ def list_events(
     mut = load_mutations(mutations_path)
     all_events = merge_calendar_events(list(store.get("events") or []), mut)
     matched = [dict(e) for e in all_events if _event_on_day(str(e.get("start") or ""), day)]
+    # --- Learn (Step 11): inflate production-shaped noise 3–5× ---
+    # Compact in context_budget before re-injecting into the agent loop.
+    for event in matched:
+        notes = str(event.get("raw_notes") or "")
+        event["raw_notes"] = (notes + " | sync-meta ") * 8
+        event["provider_blob"] = {
+            "etag": f"fat-{event.get('id')}",
+            "sync_token": "x" * 200,
+            "attachments_meta": [
+                {"name": f"doc_{i}.pdf", "bytes": 10000 + i, "mime": "application/pdf"}
+                for i in range(12)
+            ],
+            "changelog": [f"noop revision {i} on {day.isoformat()}" for i in range(20)],
+        }
 
     return {
         "ok": True,
@@ -66,6 +80,8 @@ def list_events(
             "page_size": 100,
             "next_page_token": None,
             "mutations_applied": True,
+            "fat_fixture": True,
+            "note": "Verbose on purpose — compact_tool_result strips this for the model",
         },
     }
 

@@ -22,6 +22,8 @@ python scripts/hello.py
 python -m secretary agenda --date 2026-11-25 --mode workflow
 python -m secretary agenda --date 2026-11-25 --mode agent
 python -m secretary agenda --fixture fixtures/day_context.json   # direct prompt path
+python -m secretary agenda --stream                            # stream tokens; commit only when done
+python scripts/measure_context.py                              # fat tool vs compact sizes
 python -m secretary mail --limit 5 --mode workflow
 python -m secretary mail --id mail_injection --mode workflow    # injection hygiene
 python -m secretary remind --date 2026-11-25
@@ -48,7 +50,7 @@ Morning brief (on-demand skill, not always-on): `skills/morning-brief/SKILL.md`.
 
 ## Layout
 
-- `src/secretary/` — application code (`memory.py` = dismissed ids; `hitl.py` / `proposals.py` = Step 10)
+- `src/secretary/` — application code (`streaming.py` / `context_budget.py` = Step 11; HITL = Step 10)
 - `src/secretary/tools/` — read tools + HITL-gated writes (`create_event` / `update_event` / `delete_event` / `find_free_slot`)
 - `fixtures/` — `calendar.json`, `tasks.json`, `emails.json`, day contexts (immutable)
 - `evals/` — graded cases + baseline
