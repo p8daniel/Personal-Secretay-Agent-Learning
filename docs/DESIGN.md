@@ -229,7 +229,7 @@ Default CLI: `--approve` never implied; interactive `y/N` or explicit `--approve
 |----------|--------|-----|
 | Workflow vs agent (agenda) | **Workflow first** (list_events → list_tasks → structured agenda); optional agent routing later | Simplest pattern that meets success criteria |
 | Wiring path | Local Python loop + HTTP client to Mammouth (OpenAI-compatible). Thin adapter so Anthropic Messages API can be swapped later | Matches subscription; keeps portability |
-| Memory scope | **Stateless** per CLI invocation for agenda/email; **small external JSON** for dismissed reminder ids | Avoid unbounded context; enough for reminders |
+| Memory scope | **Stateless** per CLI invocation for agenda/email; **small external JSON** (`data/memory.json`) for **dismissed reminder task ids only** — no chat transcripts | Avoid unbounded context; enough for reminders (Step 9) |
 | Streaming | Optional later for long narrative; v1 **non-streaming** JSON responses | Simpler; fewer partial-state bugs |
 | Live mail | Fixtures first; then **IMAP read-only** | Real mail without OAuth complexity |
 | Live calendar | Fixtures until Step 14; MCP/CalDAV only after HITL proven on mocks | Course order + safety |

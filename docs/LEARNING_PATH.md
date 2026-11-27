@@ -277,9 +277,9 @@ Secretary-specific prompts while writing:
 
 **Done when:**
 
-- [ ] Reminder flow works on fixtures
-- [ ] Memory scope written in DESIGN and matches code
-- [ ] Context does not grow unboundedly across sessions
+- [x] Reminder flow works on fixtures
+- [x] Memory scope written in DESIGN and matches code
+- [x] Context does not grow unboundedly across sessions
 
 ---
 

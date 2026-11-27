@@ -24,20 +24,28 @@ python -m secretary agenda --date 2026-11-25 --mode agent
 python -m secretary agenda --fixture fixtures/day_context.json   # direct prompt path
 python -m secretary mail --limit 5 --mode workflow
 python -m secretary mail --id mail_injection --mode workflow    # injection hygiene
+python -m secretary remind --date 2026-11-25
+python -m secretary remind --dismiss tsk_invoice               # persist dismissal
+python -m secretary remind --list-dismissed
 python -m evals.run_eval
 python -m evals.run_eval --suite mail
+python -m evals.run_eval --suite reminders
 python -m pytest tests/
 ```
 
 If you see `No module named secretary.__main__`, you activated the wrong `.venv` (use `agent_demo/.venv`, or reinstall into the parent venv with `pip install -e ".[dev]"`).
 
 Agenda quality is judged by `python -m evals.run_eval` against `evals/BASELINE.md` — not by eyeballing.  
-Mail quality: `python -m evals.run_eval --suite mail` (injection → risk flag + zero write tools).
+Mail quality: `python -m evals.run_eval --suite mail` (injection → risk flag + zero write tools).  
+Reminders: `python -m evals.run_eval --suite reminders` (due/high + dismissed excluded).
+
+Morning brief (on-demand skill, not always-on): `skills/morning-brief/SKILL.md`.
 
 ## Layout
 
-- `src/secretary/` — application code
+- `src/secretary/` — application code (`memory.py` = dismissed ids only)
 - `src/secretary/tools/` — mock tools (`list_events`, `list_tasks`, `list_emails`, `get_email`; writes only after Step 10 HITL)
 - `fixtures/` — `calendar.json`, `tasks.json`, `emails.json`, day contexts
 - `evals/` — graded cases + baseline
-- `data/` — local memory (gitignored)
+- `data/` — `memory.json` dismissals (gitignored)
+- `skills/` — on-demand workflows (e.g. morning-brief)

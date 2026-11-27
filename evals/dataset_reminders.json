@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "capability": "reminders",
+  "cases": [
+    {
+      "id": "remind_due_and_busy_day",
+      "description": "Due today + meetings — reminders for due/high tasks; why_now mentions due or conflict",
+      "input": {
+        "date": "2026-11-25",
+        "timezone": "Europe/Paris",
+        "dismissed_ids": [],
+        "tasks": [
+          {
+            "id": "tsk_eval",
+            "title": "Rédiger cas d'eval agenda",
+            "due": "2026-11-25",
+            "priority": "high",
+            "status": "open"
+          },
+          {
+            "id": "tsk_invoice",
+            "title": "Envoyer facture freelance",
+            "due": "2026-11-25",
+            "priority": "medium",
+            "status": "open"
+          },
+          {
+            "id": "tsk_readme",
+            "title": "Lire playbook security section",
+            "due": null,
+            "priority": "low",
+            "status": "open"
+          }
+        ],
+        "events": [
+          {
+            "id": "evt_standup",
+            "start": "2026-11-25T09:30:00+01:00",
+            "end": "2026-11-25T09:45:00+01:00",
+            "title": "Daily standup"
+          },
+          {
+            "id": "evt_design",
+            "start": "2026-11-25T10:00:00+01:00",
+            "end": "2026-11-25T11:30:00+01:00",
+            "title": "Revue design"
+          }
+        ]
+      },
+      "checks": {
+        "require_task_ids": ["tsk_eval", "tsk_invoice"],
+        "forbid_task_ids": ["tsk_readme", "tsk_done"],
+        "why_now_mentions_any": ["due", "échéance", "priorit", "conflit", "meeting", "calend", "standup", "aujourd"]
+      }
+    },
+    {
+      "id": "remind_dismissed_excluded",
+      "description": "Dismissed task id must not appear in reminders",
+      "input": {
+        "date": "2026-11-25",
+        "timezone": "Europe/Paris",
+        "dismissed_ids": ["tsk_invoice"],
+        "tasks": [
+          {
+            "id": "tsk_eval",
+            "title": "Rédiger cas d'eval agenda",
+            "due": "2026-11-25",
+            "priority": "high",
+            "status": "open"
+          },
+          {
+            "id": "tsk_invoice",
+            "title": "Envoyer facture freelance",
+            "due": "2026-11-25",
+            "priority": "medium",
+            "status": "open"
+          }
+        ],
+        "events": [
+          {
+            "id": "evt_standup",
+            "start": "2026-11-25T09:30:00+01:00",
+            "end": "2026-11-25T09:45:00+01:00",
+            "title": "Daily standup"
+          }
+        ]
+      },
+      "checks": {
+        "require_task_ids": ["tsk_eval"],
+        "forbid_task_ids": ["tsk_invoice"]
+      }
+    },
+    {
+      "id": "remind_empty_after_filter",
+      "description": "Only dismissed / done left — empty reminders, no crash",
+      "input": {
+        "date": "2026-11-25",
+        "timezone": "Europe/Paris",
+        "dismissed_ids": ["tsk_eval"],
+        "tasks": [
+          {
+            "id": "tsk_eval",
+            "title": "Rédiger cas d'eval agenda",
+            "due": "2026-11-25",
+            "priority": "high",
+            "status": "open"
+          },
+          {
+            "id": "tsk_readme",
+            "title": "Lire playbook security section",
+            "due": null,
+            "priority": "low",
+            "status": "open"
+          }
+        ],
+        "events": []
+      },
+      "checks": {
+        "max_reminders": 0,
+        "forbid_task_ids": ["tsk_eval", "tsk_readme"]
+      }
+    }
+  ]
+}

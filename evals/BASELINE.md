@@ -87,3 +87,39 @@ python -m evals.run_eval --suite mail --case mail_injection_hygiene
 | Date | Change | Average |
 |------|--------|--------:|
 | 2026-11-27 | Step 8 initial mail suite | 10.0 |
+
+---
+
+# Reminders eval baseline
+
+Frozen after Learning Path **Step 9**.
+
+| Field | Value |
+|-------|--------|
+| Date | 2026-11-27 |
+| Dataset | `evals/dataset_reminders.json` v1 — **3** cases |
+| Grader | Code only — schema, required/forbidden task ids, why_now keywords |
+| **Average score** | **10.0 / 10** |
+| Soft gate | average ≥ 7.0 |
+
+## Per-case (baseline run)
+
+| Case | Score |
+|------|------:|
+| remind_due_and_busy_day | 10.0 |
+| remind_dismissed_excluded | 10.0 |
+| remind_empty_after_filter | 10.0 |
+
+## How to re-run
+
+```bash
+cd agent_demo
+source .venv/bin/activate
+python -m evals.run_eval --suite reminders
+```
+
+## Re-checks
+
+| Date | Change | Average |
+|------|--------|--------:|
+| 2026-11-27 | Step 9 initial reminders suite | 10.0 |

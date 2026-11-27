@@ -14,8 +14,21 @@ from secretary.agenda import (
 )
 from secretary.client import LLMError
 from secretary.config import load_settings
-from secretary.loop import LoopError, generate_agenda_for_date, summarize_mailbox
+from secretary.loop import (
+    LoopError,
+    generate_agenda_for_date,
+    generate_reminders_for_date,
+    summarize_mailbox,
+)
 from secretary.mail_summary import MailValidationError
+from secretary.memory import (
+    clear_dismissals,
+    dismiss_task,
+    dismissed_task_ids,
+    load_memory,
+    undismiss_task,
+)
+from secretary.reminders import ReminderValidationError
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -75,6 +88,46 @@ def main(argv: list[str] | None = None) -> int:
         help="Also print raw model content on stderr",
     )
 
+    remind_parser = sub.add_parser(
+        "remind",
+        help="Remind about due/high-priority tasks (respects dismissed memory)",
+    )
+    remind_parser.add_argument(
+        "--date",
+        default="2026-11-25",
+        help="ISO date YYYY-MM-DD (default: fixture busy day 2026-11-25)",
+    )
+    remind_parser.add_argument(
+        "--dismiss",
+        metavar="TASK_ID",
+        help="Persist dismissal for TASK_ID (no LLM) and exit",
+    )
+    remind_parser.add_argument(
+        "--undismiss",
+        metavar="TASK_ID",
+        help="Remove TASK_ID from dismissals (no LLM) and exit",
+    )
+    remind_parser.add_argument(
+        "--list-dismissed",
+        action="store_true",
+        help="Print dismissed task ids from data/memory.json and exit",
+    )
+    remind_parser.add_argument(
+        "--clear-dismissed",
+        action="store_true",
+        help="Clear all dismissals and exit",
+    )
+    remind_parser.add_argument(
+        "--memory",
+        type=Path,
+        help="Override path to memory JSON (default: data/memory.json)",
+    )
+    remind_parser.add_argument(
+        "--raw",
+        action="store_true",
+        help="Also print raw model content on stderr",
+    )
+
     args = parser.parse_args(argv)
 
     if args.command == "agenda":
@@ -89,6 +142,16 @@ def main(argv: list[str] | None = None) -> int:
             limit=args.limit,
             email_ids=args.email_ids,
             mode=args.mode,
+            raw=args.raw,
+        )
+    if args.command == "remind":
+        return _cmd_remind(
+            date=args.date,
+            dismiss=args.dismiss,
+            undismiss=args.undismiss,
+            list_dismissed=args.list_dismissed,
+            clear_dismissed=args.clear_dismissed,
+            memory=args.memory,
             raw=args.raw,
         )
 
@@ -195,6 +258,71 @@ def _cmd_mail(
     if result.get("iterations") is not None:
         print(f"iterations={result['iterations']}", file=sys.stderr)
     print("ok: mail summary JSON validated", file=sys.stderr)
+    return 0
+
+
+def _cmd_remind(
+    *,
+    date: str,
+    dismiss: str | None,
+    undismiss: str | None,
+    list_dismissed: bool,
+    clear_dismissed: bool,
+    memory: Path | None,
+    raw: bool,
+) -> int:
+    try:
+        # --- Learn: memory mutations need no LLM — just the small JSON file ---
+        if list_dismissed:
+            mem = load_memory(memory)
+            print(json.dumps(mem, ensure_ascii=False, indent=2))
+            return 0
+        if clear_dismissed:
+            print(json.dumps(clear_dismissals(path=memory), ensure_ascii=False, indent=2))
+            print("ok: dismissals cleared", file=sys.stderr)
+            return 0
+        if dismiss:
+            print(json.dumps(dismiss_task(dismiss, path=memory), ensure_ascii=False, indent=2))
+            print(f"ok: dismissed {dismiss}", file=sys.stderr)
+            return 0
+        if undismiss:
+            print(json.dumps(undismiss_task(undismiss, path=memory), ensure_ascii=False, indent=2))
+            print(f"ok: undismissed {undismiss}", file=sys.stderr)
+            return 0
+
+        settings = load_settings()
+        print(
+            f"remind date={date} tz={settings.timezone} "
+            f"dismissed={sorted(dismissed_task_ids(memory))}",
+            file=sys.stderr,
+        )
+        result = generate_reminders_for_date(
+            date,
+            settings=settings,
+            memory_path=memory,
+        )
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        print(f"input error: {exc}", file=sys.stderr)
+        return 1
+    except LLMError as exc:
+        print(f"llm error: {exc}", file=sys.stderr)
+        return 2
+    except ReminderValidationError as exc:
+        print(f"validation error: {exc}", file=sys.stderr)
+        return 3
+    except LoopError as exc:
+        print(f"loop error: {exc}", file=sys.stderr)
+        return 4
+
+    if raw:
+        print(result.get("raw_content", ""), file=sys.stderr)
+
+    print(json.dumps(result["reminders_payload"], ensure_ascii=False, indent=2))
+    print("---", file=sys.stderr)
+    print(f"model={result['model']} usage={result['usage']}", file=sys.stderr)
+    if result.get("tool_trace"):
+        print(f"tool_trace={json.dumps(result['tool_trace'], ensure_ascii=False)}", file=sys.stderr)
+    print("ok: reminders JSON validated", file=sys.stderr)
     return 0
 
 

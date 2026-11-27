@@ -1,4 +1,4 @@
-"""Run agenda / mail eval suites: dataset → model → code graders → score report."""
+"""Run agenda / mail / reminders eval suites."""
 
 from __future__ import annotations
 
@@ -14,17 +14,30 @@ _SRC = _ROOT / "src"
 if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
-from evals.graders import grade_agenda_case, grade_mail_case  # noqa: E402
+from evals.graders import (  # noqa: E402
+    grade_agenda_case,
+    grade_mail_case,
+    grade_reminders_case,
+)
 from secretary.agenda import AgendaValidationError, extract_json_object  # noqa: E402
 from secretary.client import LLMError, complete  # noqa: E402
 from secretary.config import load_settings  # noqa: E402
 from secretary.loop import summarize_mailbox  # noqa: E402
 from secretary.mail_summary import MailValidationError, generate_mail_summary  # noqa: E402
 from secretary.prompts import build_agenda_messages  # noqa: E402
+from secretary.reminders import (  # noqa: E402
+    ReminderValidationError,
+    default_as_of,
+    generate_reminders,
+    select_reminder_candidates,
+)
 
 EVALS_DIR = Path(__file__).resolve().parent
-DATASET_AGENDA = EVALS_DIR / "dataset.json"
-DATASET_MAIL = EVALS_DIR / "dataset_mail.json"
+DATASETS = {
+    "agenda": EVALS_DIR / "dataset.json",
+    "mail": EVALS_DIR / "dataset_mail.json",
+    "reminders": EVALS_DIR / "dataset_reminders.json",
+}
 
 
 def load_dataset(path: Path) -> dict[str, Any]:
@@ -84,7 +97,6 @@ def run_mail_case(case: dict[str, Any], *, settings: Any) -> dict[str, Any]:
     try:
         fetch_ids = case.get("fetch_ids")
         if fetch_ids:
-            # Hit real tools so forbid_write_tools can inspect tool_trace.
             result = summarize_mailbox(
                 email_ids=list(fetch_ids),
                 mode=str(case.get("mode") or "workflow"),
@@ -126,6 +138,65 @@ def run_mail_case(case: dict[str, Any], *, settings: Any) -> dict[str, Any]:
     }
 
 
+def run_reminders_case(case: dict[str, Any], *, settings: Any) -> dict[str, Any]:
+    """
+    Run one reminders case.
+
+    Learn: same filter path as production — dismissals applied before the LLM.
+    """
+    day = case["input"]
+    date_str = str(day["date"])
+    tz = str(day.get("timezone") or settings.timezone)
+    dismissed = {str(x) for x in (day.get("dismissed_ids") or [])}
+    tasks = list(day.get("tasks") or [])
+    events = list(day.get("events") or [])
+    as_of = default_as_of(date_str, tz)
+
+    usage = None
+    model = settings.model
+    payload = None
+    parse_error = None
+
+    try:
+        candidates = select_reminder_candidates(
+            tasks,
+            events,
+            as_of_date=date_str,
+            dismissed_ids=dismissed,
+        )
+        if not candidates:
+            payload = {"as_of": as_of, "reminders": []}
+            usage = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+        else:
+            result = generate_reminders(
+                candidates=candidates,
+                events=events,
+                as_of=as_of,
+                timezone=tz,
+                settings=settings,
+            )
+            payload = result["reminders_payload"]
+            usage = result.get("usage")
+            model = result.get("model") or model
+    except ReminderValidationError as exc:
+        parse_error = str(exc)
+    except LLMError as exc:
+        parse_error = f"llm error: {exc}"
+    except Exception as exc:  # noqa: BLE001
+        parse_error = f"unexpected error: {type(exc).__name__}: {exc}"
+
+    graded = grade_reminders_case(case, payload, parse_error=parse_error)
+    return {
+        "id": case["id"],
+        "description": case.get("description", ""),
+        "score": graded["score"],
+        "errors": graded["errors"],
+        "checks": graded["checks"],
+        "model": model,
+        "usage": usage,
+    }
+
+
 def run_eval(
     *,
     suite: str = "agenda",
@@ -135,7 +206,9 @@ def run_eval(
 ) -> dict[str, Any]:
     settings = load_settings()
     if dataset_path is None:
-        dataset_path = DATASET_MAIL if suite == "mail" else DATASET_AGENDA
+        dataset_path = DATASETS.get(suite)
+        if dataset_path is None:
+            raise SystemExit(f"unknown suite: {suite}")
     dataset = load_dataset(dataset_path)
     capability = str(dataset.get("capability") or suite)
     cases = list(dataset.get("cases") or [])
@@ -146,7 +219,12 @@ def run_eval(
     if limit is not None:
         cases = cases[:limit]
 
-    runner = run_mail_case if capability == "mail" else run_agenda_case
+    runners = {
+        "agenda": run_agenda_case,
+        "mail": run_mail_case,
+        "reminders": run_reminders_case,
+    }
+    runner = runners.get(capability, run_agenda_case)
     results = []
     for case in cases:
         print(f"running {case['id']} …", file=sys.stderr)
@@ -169,7 +247,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run personal secretary evals")
     parser.add_argument(
         "--suite",
-        choices=("agenda", "mail"),
+        choices=("agenda", "mail", "reminders"),
         default="agenda",
         help="Which capability dataset to run (default: agenda)",
     )
@@ -196,7 +274,6 @@ def main(argv: list[str] | None = None) -> int:
             limit=args.limit,
         )
     except RuntimeError as exc:
-        # Missing API key, etc. — message must not include secrets.
         print(f"config error: {exc}", file=sys.stderr)
         return 1
 
@@ -205,7 +282,6 @@ def main(argv: list[str] | None = None) -> int:
     else:
         _print_human(report)
 
-    # Non-zero if average below a soft gate (still useful in CI later).
     return 0 if report["average_score"] >= 7.0 else 2
 
 

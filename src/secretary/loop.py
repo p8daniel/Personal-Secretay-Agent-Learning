@@ -1,8 +1,9 @@
-"""Agent / workflow loops for daily agenda (Step 7) and mail (Step 8)."""
+"""Agent / workflow loops: agenda (7), mail (8), reminders (9)."""
 
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any, Literal
 
 from secretary.agenda import (
@@ -18,7 +19,13 @@ from secretary.mail_summary import (
     generate_mail_summary,
     validate_mail_summary,
 )
+from secretary.memory import dismissed_task_ids
 from secretary.prompts import AGENDA_SYSTEM_PROMPT, MAIL_SYSTEM_PROMPT
+from secretary.reminders import (
+    default_as_of,
+    generate_reminders,
+    select_reminder_candidates,
+)
 from secretary.tools import execute_tool, tool_schemas
 from secretary.tools.calendar import list_events
 from secretary.tools.mail import get_email, list_emails
@@ -93,6 +100,96 @@ def summarize_mailbox(
             max_iterations=max_iterations,
         )
     raise ValueError(f"unknown mode: {mode!r}")
+
+
+def generate_reminders_for_date(
+    date_str: str,
+    *,
+    timezone: str | None = None,
+    settings: Settings | None = None,
+    memory_path: Path | str | None = None,
+) -> dict[str, Any]:
+    """
+    Workflow reminders (Step 9).
+
+    Learn: list tools → load dismissals from disk → filter candidates in CODE
+    → LLM only writes why_now / suggested_when / urgency.
+    Chat history is NOT stored; only dismissed ids live in data/memory.json.
+    """
+    cfg = settings or load_settings()
+    tz = timezone or cfg.timezone
+    as_of = default_as_of(date_str, tz)
+
+    # --- Learn: fetch live (fixture) data via tools ---
+    events_result = list_events(date_str)
+    tasks_result = list_tasks("open")
+    if not events_result.get("ok"):
+        raise LoopError(f"list_events failed: {events_result.get('error')}")
+    if not tasks_result.get("ok"):
+        raise LoopError(f"list_tasks failed: {tasks_result.get('error')}")
+
+    events = list(events_result.get("events") or [])
+    tasks = list(tasks_result.get("tasks") or [])
+
+    # --- Learn: external memory = ids only (bounded across sessions) ---
+    dismissed = dismissed_task_ids(memory_path)
+
+    # --- Learn: filter BEFORE the prompt — dismissed never enter context ---
+    candidates = select_reminder_candidates(
+        tasks,
+        events,
+        as_of_date=date_str,
+        dismissed_ids=dismissed,
+    )
+
+    tool_trace = [
+        {"tool": "list_events", "ok": True, "count": events_result.get("count")},
+        {"tool": "list_tasks", "ok": True, "count": tasks_result.get("count")},
+        {
+            "tool": "memory.dismissed",
+            "ok": True,
+            "count": len(dismissed),
+            "ids": sorted(dismissed),
+        },
+        {
+            "tool": "select_reminder_candidates",
+            "ok": True,
+            "count": len(candidates),
+            "ids": [c["id"] for c in candidates],
+        },
+    ]
+
+    if not candidates:
+        # No LLM call needed — empty reminders still valid JSON.
+        payload = {"as_of": as_of, "reminders": []}
+        return {
+            "reminders_payload": payload,
+            "usage": {
+                "prompt_tokens": 0,
+                "completion_tokens": 0,
+                "total_tokens": 0,
+            },
+            "model": cfg.model,
+            "raw_content": json.dumps(payload, ensure_ascii=False),
+            "mode": "workflow",
+            "tool_trace": tool_trace,
+            "candidates": [],
+            "dismissed_ids": sorted(dismissed),
+        }
+
+    slim_events = [_slim_event(e) for e in events]
+    result = generate_reminders(
+        candidates=candidates,
+        events=slim_events,
+        as_of=as_of,
+        timezone=tz,
+        settings=cfg,
+    )
+    result["mode"] = "workflow"
+    result["tool_trace"] = tool_trace
+    result["candidates"] = candidates
+    result["dismissed_ids"] = sorted(dismissed)
+    return result
 
 
 def _workflow_agenda(

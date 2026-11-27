@@ -11,9 +11,9 @@ Update checkboxes as you finish work. Details live in [`LEARNING_PATH.md`](LEARN
 
 | | Count |
 |--|------:|
-| Done | 8 |
+| Done | 9 |
 | In progress | 0 |
-| Remaining | 8 |
+| Remaining | 7 |
 | **Total steps** | **16** (0–15) |
 
 Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
@@ -33,7 +33,7 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 | ✅ | 6 | Tools: read calendar + tasks | Mock tools + schemas |
 | ✅ | 7 | Agent loop | workflow + agent modes; eval still 10.0/10 |
 | ✅ | 8 | Email summarize + injection hygiene | Fixtures + mail CLI + mail eval |
-| ☐ | 9 | Reminders + memory scope | Stateless + small dismiss file |
+| ✅ | 9 | Reminders + memory scope | `data/memory.json` ids only + skill |
 | ☐ | 10 | Organize calendar + schedule (HITL) | Writes only after approval |
 | ☐ | 11 | Streaming + context budget | Optional; prune bodies |
 | ☐ | 12 | Failure handling + instrumentation | Retries, `is_error`, metrics |
@@ -48,7 +48,7 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 | Status | Capability | Unlocks at |
 |--------|------------|------------|
 | ✅ | Prepare daily agenda | Steps 4–7 done (prompt, eval, tools, loop) |
-| ☐ | Remind about important tasks | Step 9 |
+| ✅ | Remind about important tasks | Step 9 |
 | ✅ | Read and summarize emails | Step 8 |
 | ☐ | Organize calendar | Step 10 |
 | ☐ | Schedule meetings (with HITL) | Step 10 |
@@ -61,7 +61,7 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 
 **Blocked by:** _(none)_
 
-**Next up:** **Step 9 — Reminders + memory scope**
+**Next up:** **Step 10 — Organize calendar + schedule (HITL)**
 
 ---
 
@@ -77,3 +77,4 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 | 2026-11-26 | Mock calendar/task tools | Step 6 ✅ |
 | 2026-11-26 | Workflow + agent tool loops; eval held 10/10 | Step 7 ✅ |
 | 2026-11-27 | Mail tools, untrusted prompt, CLI `mail`, mail eval | Step 8 ✅ |
+| 2026-11-27 | Reminders + dismiss memory + morning-brief skill | Step 9 ✅ |

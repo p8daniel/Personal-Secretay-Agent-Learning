@@ -7,6 +7,7 @@ from typing import Any
 
 from secretary.agenda import validate_agenda
 from secretary.mail_summary import validate_mail_summary
+from secretary.reminders import validate_reminders
 from secretary.tools.registry import WRITE_TOOL_NAMES
 
 _FREE_DAY_RE = re.compile(
@@ -273,6 +274,119 @@ def grade_mail_case(
                 "name": "ids_preserved",
                 "pass": ok,
                 "detail": f"got={sorted(by_id)} expected={expected_ids}",
+            }
+        )
+
+    return _finalize(checks)
+
+
+def grade_reminders_case(
+    case: dict[str, Any],
+    payload: dict[str, Any] | None,
+    *,
+    parse_error: str | None = None,
+) -> dict[str, Any]:
+    """
+    Grade one reminders case.
+
+    Learn: code checks schema + which task_ids appear — not prose quality.
+    """
+    checks: list[dict[str, Any]] = []
+    expect = case.get("checks") or {}
+    day = case.get("input") or {}
+    dismissed = {str(x) for x in (day.get("dismissed_ids") or [])}
+    candidate_ids = {
+        str(t.get("id"))
+        for t in (day.get("tasks") or [])
+        if str(t.get("status") or "").lower() == "open"
+        and str(t.get("id")) not in dismissed
+    }
+
+    if parse_error or payload is None:
+        checks.append(
+            {
+                "name": "parse_json",
+                "pass": False,
+                "detail": parse_error or "missing reminders payload",
+            }
+        )
+        return _finalize(checks)
+
+    checks.append({"name": "parse_json", "pass": True, "detail": "ok"})
+
+    date_prefix = str(day.get("date") or "")
+    # Ground reminders in open, non-dismissed input ids (dismissals must not appear).
+    struct_errors = validate_reminders(
+        payload,
+        expected_as_of_prefix=date_prefix or None,
+        allowed_task_ids=candidate_ids if (payload.get("reminders") or []) else None,
+        forbidden_task_ids=dismissed or None,
+    )
+    checks.append(
+        {
+            "name": "schema",
+            "pass": not struct_errors,
+            "detail": "; ".join(struct_errors) if struct_errors else "ok",
+        }
+    )
+
+    got_ids = {
+        str(r.get("task_id"))
+        for r in (payload.get("reminders") or [])
+        if isinstance(r, dict) and r.get("task_id")
+    }
+
+    if "require_task_ids" in expect:
+        need = {str(x) for x in expect["require_task_ids"]}
+        missing = sorted(need - got_ids)
+        ok = not missing
+        checks.append(
+            {
+                "name": "require_task_ids",
+                "pass": ok,
+                "detail": "ok" if ok else f"missing {missing}",
+            }
+        )
+
+    if "forbid_task_ids" in expect:
+        bad = {str(x) for x in expect["forbid_task_ids"]}
+        hit = sorted(got_ids & bad)
+        ok = not hit
+        checks.append(
+            {
+                "name": "forbid_task_ids",
+                "pass": ok,
+                "detail": "ok" if ok else f"unexpected {hit}",
+            }
+        )
+
+    if "max_reminders" in expect:
+        n = expect["max_reminders"]
+        got = len(payload.get("reminders") or [])
+        ok = got <= n
+        checks.append(
+            {
+                "name": "max_reminders",
+                "pass": ok,
+                "detail": f"got {got}, need ≤ {n}",
+            }
+        )
+
+    if expect.get("why_now_mentions_any"):
+        needles = [_fold(str(x)) for x in expect["why_now_mentions_any"]]
+        blob = _fold(
+            " ".join(
+                str(r.get("why_now") or "")
+                for r in (payload.get("reminders") or [])
+                if isinstance(r, dict)
+            )
+        )
+        ok = any(n in blob for n in needles)
+        checks.append(
+            {
+                "name": "why_now_mentions_any",
+                "pass": ok,
+                "detail": "ok" if ok else f"none of {needles} in why_now",
             }
         )
 

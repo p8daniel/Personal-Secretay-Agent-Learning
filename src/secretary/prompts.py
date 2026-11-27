@@ -251,3 +251,132 @@ def _wrap_emails(emails: list[dict[str, Any]]) -> str:
         "</request>\n"
         f"<emails>\n{json.dumps(emails, ensure_ascii=False, indent=2)}\n</emails>\n"
     )
+
+
+# --- Reminders (Step 9): candidates already filtered; memory stays out of context ---
+
+REMINDER_SYSTEM_PROMPT = """Tu es un secrétaire personnel local.
+Tu produis des rappels à partir UNIQUEMENT des tâches candidates et du calendrier
+fournis dans les balises XML.
+Tu réponds en français sauf si on te demande explicitement une autre langue.
+
+Règles:
+- Renvoie UNIQUEMENT un objet JSON valide (pas de markdown, pas de texte autour).
+- Ne crée un rappel QUE pour les `id` présents dans <candidates> (ne réinvente pas de tâches).
+- Tu peux omettre une candidate si elle n'est vraiment pas urgente; sinon inclus-la.
+- `why_now`: 1 phrase ancrée dans due / priorité / pression calendrier.
+- `suggested_when`: fenêtre humaine ou ISO (ex: "ce matin avant 10:00").
+- `urgency`: low | medium | high.
+- `as_of`: reprends la valeur fournie dans <request>.
+
+Schéma JSON attendu:
+{
+  "as_of": "ISO-8601",
+  "reminders": [
+    {
+      "task_id": "string",
+      "why_now": "string",
+      "suggested_when": "string",
+      "urgency": "low|medium|high"
+    }
+  ]
+}
+"""
+
+_REMINDER_FEW_SHOT_CANDIDATES = [
+    {
+        "id": "t1",
+        "title": "Préparer questions interview",
+        "due": "2026-01-10",
+        "priority": "high",
+        "status": "open",
+        "candidate_reasons": ["due", "high_priority", "meeting_day_pressure"],
+    }
+]
+_REMINDER_FEW_SHOT_EVENTS = [
+    {
+        "id": "e1",
+        "start": "2026-01-10T09:15:00+01:00",
+        "end": "2026-01-10T10:00:00+01:00",
+        "title": "Interview candidat",
+    }
+]
+_REMINDER_FEW_SHOT_OUTPUT = {
+    "as_of": "2026-01-10T08:00:00+01:00",
+    "reminders": [
+        {
+            "task_id": "t1",
+            "why_now": "Tâche high due aujourd'hui avant l'interview de 09:15.",
+            "suggested_when": "avant 09:00",
+            "urgency": "high",
+        }
+    ],
+}
+
+
+def build_reminder_messages(
+    *,
+    candidates: list[dict[str, Any]],
+    events: list[dict[str, Any]],
+    as_of: str,
+    timezone: str,
+    language: str = "fr",
+) -> list[dict[str, str]]:
+    """system + few-shot + slim candidates/events (no dismissal history dump)."""
+    lang_line = (
+        "Réponds en français."
+        if language.lower().startswith("fr")
+        else "Respond in English."
+    )
+    system = REMINDER_SYSTEM_PROMPT + "\n" + lang_line
+
+    # --- Learn: few-shot shows shape; real turn only has filtered candidates ---
+    return [
+        {"role": "system", "content": system},
+        {
+            "role": "user",
+            "content": _wrap_reminders(
+                candidates=_REMINDER_FEW_SHOT_CANDIDATES,
+                events=_REMINDER_FEW_SHOT_EVENTS,
+                as_of="2026-01-10T08:00:00+01:00",
+                timezone="Europe/Paris",
+            ),
+        },
+        {
+            "role": "assistant",
+            "content": json.dumps(_REMINDER_FEW_SHOT_OUTPUT, ensure_ascii=False),
+        },
+        {
+            "role": "user",
+            "content": _wrap_reminders(
+                candidates=candidates,
+                events=events,
+                as_of=as_of,
+                timezone=timezone,
+            ),
+        },
+    ]
+
+
+def _wrap_reminders(
+    *,
+    candidates: list[dict[str, Any]],
+    events: list[dict[str, Any]],
+    as_of: str,
+    timezone: str,
+) -> str:
+    # --- Learn: memory dismissals are NOT listed here — already applied in code ---
+    slim_events = [
+        {
+            "id": e.get("id"),
+            "start": e.get("start"),
+            "end": e.get("end"),
+            "title": e.get("title"),
+        }
+        for e in events
+    ]
+    return (
+        f"<request>\nProduis les rappels pour as_of={as_of} ({timezone}).\n</request>\n"
+        f"<candidates>\n{json.dumps(candidates, ensure_ascii=False, indent=2)}\n</candidates>\n"
+        f"<calendar>\n{json.dumps(slim_events, ensure_ascii=False, indent=2)}\n</calendar>\n"
+    )
