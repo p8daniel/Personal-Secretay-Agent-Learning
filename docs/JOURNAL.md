@@ -13,3 +13,4 @@ Short notes after each session.
 | 2026-11-26 | Step 7: workflow = deterministic tools then summarize; agent = tool_calls loop with max 8 iters; compact results before re-injecting. Eval still 10/10. |
 | 2026-11-27 | Step 8: email bodies = untrusted XML data; truncate in `get_email`; write tools not registered; injection fixture must flag risk + never call writes. |
 | 2026-11-27 | Step 9: memory scope = dismissed task ids only in `data/memory.json`; filter before LLM; skill loads morning-brief on demand (not always-on). |
+| 2026-11-27 | Step 10: propose JSON with needs_confirmation=true; writes only via execute_tool(approved=True) after HITL; fixtures never mutated (overlay). |

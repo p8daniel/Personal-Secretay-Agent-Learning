@@ -21,6 +21,7 @@ from secretary.mail_summary import (
 )
 from secretary.memory import dismissed_task_ids
 from secretary.prompts import AGENDA_SYSTEM_PROMPT, MAIL_SYSTEM_PROMPT
+from secretary.proposals import apply_proposal, generate_proposal
 from secretary.reminders import (
     default_as_of,
     generate_reminders,
@@ -28,6 +29,7 @@ from secretary.reminders import (
 )
 from secretary.tools import execute_tool, tool_schemas
 from secretary.tools.calendar import list_events
+from secretary.tools.calendar_write import find_free_slot
 from secretary.tools.mail import get_email, list_emails
 from secretary.tools.registry import MAIL_TOOL_NAMES, WRITE_TOOL_NAMES
 from secretary.tools.tasks import list_tasks
@@ -100,6 +102,86 @@ def summarize_mailbox(
             max_iterations=max_iterations,
         )
     raise ValueError(f"unknown mode: {mode!r}")
+
+
+def propose_calendar_change(
+    *,
+    intent: str,
+    user_request: str,
+    date: str,
+    timezone: str | None = None,
+    duration_minutes: int = 30,
+    settings: Settings | None = None,
+    approve_all: bool = False,
+    approve_ids: set[str] | None = None,
+    interactive: bool = False,
+    apply: bool = False,
+) -> dict[str, Any]:
+    """
+    Propose organize/schedule plan; optionally apply after HITL.
+
+    Learn (Phase G):
+    1) Read tools only (list_events, find_free_slot)
+    2) LLM returns proposal with needs_confirmation=true
+    3) Writes run ONLY if apply=True AND HITL confirms each action
+    """
+    cfg = settings or load_settings()
+    tz = timezone or cfg.timezone
+
+    # --- Learn: gather context with READ tools — no writes yet ---
+    events_result = list_events(date)
+    slots_result = find_free_slot(date, duration_minutes)
+    if not events_result.get("ok"):
+        raise LoopError(f"list_events failed: {events_result.get('error')}")
+    if not slots_result.get("ok"):
+        raise LoopError(f"find_free_slot failed: {slots_result.get('error')}")
+
+    events = [_slim_event(e) for e in (events_result.get("events") or [])]
+    free_slots = list(slots_result.get("slots") or [])
+    tool_trace = [
+        {"tool": "list_events", "ok": True, "count": events_result.get("count")},
+        {"tool": "find_free_slot", "ok": True, "count": slots_result.get("count")},
+    ]
+
+    result = generate_proposal(
+        intent=intent,
+        user_request=user_request,
+        events=events,
+        free_slots=free_slots,
+        date=date,
+        timezone=tz,
+        settings=cfg,
+    )
+    result["mode"] = "propose"
+    result["tool_trace"] = tool_trace
+    result["date"] = date
+
+    # --- Learn: default stops here — proposal only, zero mutations ---
+    if not apply:
+        result["apply_result"] = None
+        result["note"] = (
+            "Proposal only. Re-run with --approve / --approve-id / --interactive to apply."
+        )
+        return result
+
+    # --- Learn: apply path still checks HITL per action ---
+    apply_result = apply_proposal(
+        result["proposal"],
+        approve_all=approve_all,
+        approve_ids=approve_ids,
+        interactive=interactive,
+    )
+    result["apply_result"] = apply_result
+    result["tool_trace"] = tool_trace + [
+        {
+            "tool": "apply_proposal",
+            "ok": not apply_result.get("failed"),
+            "applied": len(apply_result.get("applied") or []),
+            "skipped": len(apply_result.get("skipped") or []),
+            "failed": len(apply_result.get("failed") or []),
+        }
+    ]
+    return result
 
 
 def generate_reminders_for_date(

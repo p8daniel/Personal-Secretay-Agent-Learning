@@ -69,10 +69,11 @@ def test_mail_schemas_exclude_write_tools():
     assert names.isdisjoint(WRITE_TOOL_NAMES)
 
 
-def test_execute_write_tool_blocked():
-    result = execute_tool("create_event", {"title": "HACKED"})
+def test_execute_write_tool_blocked_without_hitl():
+    result = execute_tool("create_event", {"title": "HACKED", "start": "x", "end": "y"})
     assert result["ok"] is False
-    assert "not registered" in result["error"]
+    assert result.get("needs_confirmation") is True
+    assert "HITL" in result["error"] or "approval" in result["error"]
 
 
 def test_execute_unknown_tool():

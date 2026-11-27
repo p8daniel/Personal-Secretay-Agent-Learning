@@ -18,6 +18,7 @@ from secretary.loop import (
     LoopError,
     generate_agenda_for_date,
     generate_reminders_for_date,
+    propose_calendar_change,
     summarize_mailbox,
 )
 from secretary.mail_summary import MailValidationError
@@ -28,6 +29,7 @@ from secretary.memory import (
     load_memory,
     undismiss_task,
 )
+from secretary.proposals import ProposalValidationError
 from secretary.reminders import ReminderValidationError
 
 
@@ -128,6 +130,45 @@ def main(argv: list[str] | None = None) -> int:
         help="Also print raw model content on stderr",
     )
 
+    schedule_parser = sub.add_parser(
+        "propose-schedule",
+        help="Propose a meeting (JSON only unless --approve / HITL)",
+    )
+    schedule_parser.add_argument(
+        "request",
+        help='Natural language request, e.g. "30 min with Alex on 2026-12-01 afternoon"',
+    )
+    schedule_parser.add_argument(
+        "--date",
+        default="2026-12-01",
+        help="Target day YYYY-MM-DD for free-slot search (default: 2026-12-01)",
+    )
+    schedule_parser.add_argument(
+        "--duration",
+        type=int,
+        default=30,
+        help="Duration minutes for free-slot search (default: 30)",
+    )
+    _add_hitl_flags(schedule_parser)
+    schedule_parser.add_argument("--raw", action="store_true")
+
+    organize_parser = sub.add_parser(
+        "organize",
+        help="Propose calendar organize plan for a busy day (HITL before writes)",
+    )
+    organize_parser.add_argument(
+        "--date",
+        default="2026-11-25",
+        help="Day to organize YYYY-MM-DD (default: fixture busy day)",
+    )
+    organize_parser.add_argument(
+        "--request",
+        default="Propose small adjustments to reduce overlap / add breathing room.",
+        help="Organize instruction for the model",
+    )
+    _add_hitl_flags(organize_parser)
+    organize_parser.add_argument("--raw", action="store_true")
+
     args = parser.parse_args(argv)
 
     if args.command == "agenda":
@@ -154,9 +195,52 @@ def main(argv: list[str] | None = None) -> int:
             memory=args.memory,
             raw=args.raw,
         )
+    if args.command == "propose-schedule":
+        return _cmd_propose(
+            intent="schedule",
+            request=args.request,
+            date=args.date,
+            duration=args.duration,
+            approve=args.approve,
+            approve_ids=args.approve_ids,
+            interactive=args.interactive,
+            raw=args.raw,
+        )
+    if args.command == "organize":
+        return _cmd_propose(
+            intent="organize",
+            request=args.request,
+            date=args.date,
+            duration=30,
+            approve=args.approve,
+            approve_ids=args.approve_ids,
+            interactive=args.interactive,
+            raw=args.raw,
+        )
 
     parser.error(f"unknown command: {args.command}")
     return 2
+
+
+def _add_hitl_flags(parser: argparse.ArgumentParser) -> None:
+    # --- Learn: no flag ⇒ proposal only; writes never implied ---
+    parser.add_argument(
+        "--approve",
+        action="store_true",
+        help="After proposal, apply ALL actions (explicit HITL blanket approve)",
+    )
+    parser.add_argument(
+        "--approve-id",
+        action="append",
+        dest="approve_ids",
+        metavar="ACTION_ID",
+        help="Apply only these action_id(s); repeatable",
+    )
+    parser.add_argument(
+        "--interactive",
+        action="store_true",
+        help="Ask y/N per action on the terminal before each write",
+    )
 
 
 def _cmd_agenda(
@@ -323,6 +407,67 @@ def _cmd_remind(
     if result.get("tool_trace"):
         print(f"tool_trace={json.dumps(result['tool_trace'], ensure_ascii=False)}", file=sys.stderr)
     print("ok: reminders JSON validated", file=sys.stderr)
+    return 0
+
+
+def _cmd_propose(
+    *,
+    intent: str,
+    request: str,
+    date: str,
+    duration: int,
+    approve: bool,
+    approve_ids: list[str] | None,
+    interactive: bool,
+    raw: bool,
+) -> int:
+    apply = bool(approve or approve_ids or interactive)
+    try:
+        settings = load_settings()
+        print(
+            f"{intent} date={date} apply={apply} "
+            f"approve_all={approve} approve_ids={approve_ids or []} "
+            f"interactive={interactive}",
+            file=sys.stderr,
+        )
+        result = propose_calendar_change(
+            intent=intent,
+            user_request=request,
+            date=date,
+            duration_minutes=duration,
+            settings=settings,
+            approve_all=approve,
+            approve_ids=set(approve_ids or []),
+            interactive=interactive,
+            apply=apply,
+        )
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        print(f"input error: {exc}", file=sys.stderr)
+        return 1
+    except LLMError as exc:
+        print(f"llm error: {exc}", file=sys.stderr)
+        return 2
+    except ProposalValidationError as exc:
+        print(f"validation error: {exc}", file=sys.stderr)
+        return 3
+    except LoopError as exc:
+        print(f"loop error: {exc}", file=sys.stderr)
+        return 4
+
+    if raw:
+        print(result.get("raw_content", ""), file=sys.stderr)
+
+    out = {
+        "proposal": result["proposal"],
+        "apply_result": result.get("apply_result"),
+        "note": result.get("note"),
+    }
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    print("---", file=sys.stderr)
+    print(f"model={result['model']} usage={result['usage']}", file=sys.stderr)
+    if result.get("tool_trace"):
+        print(f"tool_trace={json.dumps(result['tool_trace'], ensure_ascii=False)}", file=sys.stderr)
+    print("ok: proposal JSON validated", file=sys.stderr)
     return 0
 
 

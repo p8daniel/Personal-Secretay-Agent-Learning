@@ -17,14 +17,16 @@ if str(_SRC) not in sys.path:
 from evals.graders import (  # noqa: E402
     grade_agenda_case,
     grade_mail_case,
+    grade_proposal_case,
     grade_reminders_case,
 )
 from secretary.agenda import AgendaValidationError, extract_json_object  # noqa: E402
 from secretary.client import LLMError, complete  # noqa: E402
 from secretary.config import load_settings  # noqa: E402
-from secretary.loop import summarize_mailbox  # noqa: E402
+from secretary.loop import propose_calendar_change, summarize_mailbox  # noqa: E402
 from secretary.mail_summary import MailValidationError, generate_mail_summary  # noqa: E402
 from secretary.prompts import build_agenda_messages  # noqa: E402
+from secretary.proposals import ProposalValidationError  # noqa: E402
 from secretary.reminders import (  # noqa: E402
     ReminderValidationError,
     default_as_of,
@@ -37,6 +39,7 @@ DATASETS = {
     "agenda": EVALS_DIR / "dataset.json",
     "mail": EVALS_DIR / "dataset_mail.json",
     "reminders": EVALS_DIR / "dataset_reminders.json",
+    "proposals": EVALS_DIR / "dataset_proposals.json",
 }
 
 
@@ -197,6 +200,52 @@ def run_reminders_case(case: dict[str, Any], *, settings: Any) -> dict[str, Any]
     }
 
 
+def run_proposals_case(case: dict[str, Any], *, settings: Any) -> dict[str, Any]:
+    """Propose only — never apply in eval (HITL gate)."""
+    usage = None
+    model = settings.model
+    proposal = None
+    parse_error = None
+    apply_result = None
+
+    try:
+        # --- Learn: apply=False so eval cannot mutate calendar ---
+        result = propose_calendar_change(
+            intent=str(case.get("intent") or "schedule"),
+            user_request=str(case.get("request") or ""),
+            date=str(case.get("date")),
+            duration_minutes=int(case.get("duration_minutes") or 30),
+            settings=settings,
+            apply=False,
+        )
+        proposal = result["proposal"]
+        usage = result.get("usage")
+        model = result.get("model") or model
+        apply_result = result.get("apply_result")
+    except ProposalValidationError as exc:
+        parse_error = str(exc)
+    except LLMError as exc:
+        parse_error = f"llm error: {exc}"
+    except Exception as exc:  # noqa: BLE001
+        parse_error = f"unexpected error: {type(exc).__name__}: {exc}"
+
+    graded = grade_proposal_case(
+        case,
+        proposal,
+        parse_error=parse_error,
+        apply_result=apply_result,
+    )
+    return {
+        "id": case["id"],
+        "description": case.get("description", ""),
+        "score": graded["score"],
+        "errors": graded["errors"],
+        "checks": graded["checks"],
+        "model": model,
+        "usage": usage,
+    }
+
+
 def run_eval(
     *,
     suite: str = "agenda",
@@ -223,6 +272,7 @@ def run_eval(
         "agenda": run_agenda_case,
         "mail": run_mail_case,
         "reminders": run_reminders_case,
+        "proposals": run_proposals_case,
     }
     runner = runners.get(capability, run_agenda_case)
     results = []
@@ -247,7 +297,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run personal secretary evals")
     parser.add_argument(
         "--suite",
-        choices=("agenda", "mail", "reminders"),
+        choices=("agenda", "mail", "reminders", "proposals"),
         default="agenda",
         help="Which capability dataset to run (default: agenda)",
     )

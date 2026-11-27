@@ -299,9 +299,9 @@ Secretary-specific prompts while writing:
 
 **Done when:**
 
-- [ ] No write executes without HITL in default mode
-- [ ] Scheduling + organize flows demonstrated on fixtures
-- [ ] DESIGN lists every write tool as gated
+- [x] No write executes without HITL in default mode
+- [x] Scheduling + organize flows demonstrated on fixtures
+- [x] DESIGN lists every write tool as gated
 
 ---
 

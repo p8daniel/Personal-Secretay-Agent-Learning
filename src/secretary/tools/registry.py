@@ -6,6 +6,16 @@ import json
 from typing import Any, Callable, Iterable
 
 from secretary.tools.calendar import LIST_EVENTS_SCHEMA, list_events
+from secretary.tools.calendar_write import (
+    CREATE_EVENT_SCHEMA,
+    DELETE_EVENT_SCHEMA,
+    FIND_FREE_SLOT_SCHEMA,
+    UPDATE_EVENT_SCHEMA,
+    create_event,
+    delete_event,
+    find_free_slot,
+    update_event,
+)
 from secretary.tools.mail import (
     GET_EMAIL_SCHEMA,
     LIST_EMAILS_SCHEMA,
@@ -16,29 +26,58 @@ from secretary.tools.tasks import LIST_TASKS_SCHEMA, list_tasks
 
 ToolFn = Callable[..., dict[str, Any]]
 
-# --- Learn (Step 8 security): least privilege via the registry ---
-# Write tools (create_event, etc.) are intentionally ABSENT until Step 10 + HITL.
-# An injection email that says "call create_event" cannot succeed if the tool
-# is not registered — defense in depth beyond the system prompt.
-_HANDLERS: dict[str, ToolFn] = {
+# --- Learn (Step 10): writes EXIST but are HITL-gated via approved=True ---
+# Read handlers always runnable. Write handlers registered but execute_tool
+# refuses them unless the caller explicitly passes approved=True after HITL.
+_READ_HANDLERS: dict[str, ToolFn] = {
     "list_events": lambda **kwargs: list_events(str(kwargs["date"])),
     "list_tasks": lambda **kwargs: list_tasks(str(kwargs.get("status") or "open")),
     "list_emails": lambda **kwargs: list_emails(int(kwargs.get("limit") or 10)),
     "get_email": lambda **kwargs: get_email(str(kwargs["id"])),
+    "find_free_slot": lambda **kwargs: find_free_slot(
+        str(kwargs["date"]),
+        int(kwargs.get("duration_minutes") or 30),
+    ),
 }
+
+_WRITE_HANDLERS: dict[str, ToolFn] = {
+    "create_event": lambda **kwargs: create_event(
+        str(kwargs["title"]),
+        str(kwargs["start"]),
+        str(kwargs["end"]),
+        timezone=kwargs.get("timezone"),
+        location=kwargs.get("location"),
+        description=kwargs.get("description"),
+    ),
+    "update_event": lambda **kwargs: update_event(
+        str(kwargs["id"]),
+        title=kwargs.get("title"),
+        start=kwargs.get("start"),
+        end=kwargs.get("end"),
+        location=kwargs.get("location"),
+        description=kwargs.get("description"),
+    ),
+    "delete_event": lambda **kwargs: delete_event(str(kwargs["id"])),
+}
+
+_HANDLERS: dict[str, ToolFn] = {**_READ_HANDLERS, **_WRITE_HANDLERS}
 
 _SCHEMA_BY_NAME: dict[str, dict[str, Any]] = {
     "list_events": LIST_EVENTS_SCHEMA,
     "list_tasks": LIST_TASKS_SCHEMA,
     "list_emails": LIST_EMAILS_SCHEMA,
     "get_email": GET_EMAIL_SCHEMA,
+    "find_free_slot": FIND_FREE_SLOT_SCHEMA,
+    "create_event": CREATE_EVENT_SCHEMA,
+    "update_event": UPDATE_EVENT_SCHEMA,
+    "delete_event": DELETE_EVENT_SCHEMA,
 }
 
 # --- Learn: offer only the tools the job needs ---
-# Agenda default = calendar/tasks. Mail agent gets MAIL_TOOL_NAMES only.
 DEFAULT_TOOL_NAMES = ("list_events", "list_tasks")
 MAIL_TOOL_NAMES = ("list_emails", "get_email")
-# Names we refuse even if the model invents them (eval checks tool_trace too).
+# Proposal planning may read calendar + free slots — still NO writes in the LLM tool list.
+SCHEDULE_READ_TOOL_NAMES = ("list_events", "find_free_slot")
 WRITE_TOOL_NAMES = (
     "create_event",
     "update_event",
@@ -46,6 +85,7 @@ WRITE_TOOL_NAMES = (
     "complete_task",
     "send_email",
 )
+# complete_task / send_email still not implemented — kept in WRITE_TOOL_NAMES for refusal.
 
 
 def tool_schemas(names: Iterable[str] | None = None) -> list[dict[str, Any]]:
@@ -53,6 +93,12 @@ def tool_schemas(names: Iterable[str] | None = None) -> list[dict[str, Any]]:
     selected = list(names) if names is not None else list(DEFAULT_TOOL_NAMES)
     out: list[dict[str, Any]] = []
     for name in selected:
+        # --- Learn: never expose write schemas to the model by default ---
+        if name in WRITE_TOOL_NAMES:
+            raise ValueError(
+                f"refusing to expose write tool schema {name!r} to the model "
+                "(propose JSON → HITL → execute_tool(..., approved=True))"
+            )
         schema = _SCHEMA_BY_NAME.get(name)
         if schema is None:
             raise ValueError(f"unknown tool schema: {name}")
@@ -64,24 +110,39 @@ def registered_tool_names() -> list[str]:
     return sorted(_HANDLERS.keys())
 
 
-def execute_tool(name: str, arguments: dict[str, Any] | str | None = None) -> dict[str, Any]:
+def execute_tool(
+    name: str,
+    arguments: dict[str, Any] | str | None = None,
+    *,
+    approved: bool = False,
+) -> dict[str, Any]:
     """
     Execute a registered tool.
 
-    Returns a result dict. On failure, returns ok=False with error (caller can
-    map this to is_error for the model in Step 7/12).
+    Learn (HITL): write tools require approved=True. Default approved=False
+    means NO calendar mutation — even if the handler exists.
     """
-    # --- Learn: hard reject writes even if the model hallucinates a tool name ---
-    if name in WRITE_TOOL_NAMES:
+    # --- Learn: hard gate — no approve flag ⇒ no write ---
+    if name in WRITE_TOOL_NAMES and not approved:
         return {
             "ok": False,
             "tool": name,
             "error": (
-                f"write tool {name!r} is not registered "
-                "(HITL write tools come in Step 10)"
+                f"write tool {name!r} blocked: HITL approval required "
+                "(pass approved=True only after explicit human confirm)"
             ),
+            "needs_confirmation": True,
             "known_tools": registered_tool_names(),
         }
+
+    if name in WRITE_TOOL_NAMES and name not in _WRITE_HANDLERS:
+        return {
+            "ok": False,
+            "tool": name,
+            "error": f"write tool {name!r} is not implemented yet",
+            "known_tools": registered_tool_names(),
+        }
+
     if name not in _HANDLERS:
         return {
             "ok": False,

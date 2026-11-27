@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "capability": "proposals",
+  "cases": [
+    {
+      "id": "propose_schedule_alex",
+      "description": "Schedule 30 min with Alex — create action + needs_confirmation",
+      "intent": "schedule",
+      "date": "2026-12-01",
+      "duration_minutes": 30,
+      "request": "30 minutes with Alex on 2026-12-01 afternoon",
+      "checks": {
+        "require_needs_confirmation": true,
+        "min_create_actions": 1,
+        "intent": "schedule"
+      }
+    },
+    {
+      "id": "propose_organize_busy_day",
+      "description": "Organize busy overlapping day — proposal still needs_confirmation",
+      "intent": "organize",
+      "date": "2026-11-25",
+      "duration_minutes": 30,
+      "request": "Reduce the afternoon overlap between Acme and the 1:1; propose an update if needed.",
+      "checks": {
+        "require_needs_confirmation": true,
+        "min_actions": 1,
+        "intent": "organize"
+      }
+    }
+  ]
+}

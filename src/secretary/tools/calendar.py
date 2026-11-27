@@ -1,10 +1,11 @@
-"""Mock calendar tools."""
+"""Mock calendar tools (read)."""
 
 from __future__ import annotations
 
 from datetime import date, datetime
 from typing import Any
 
+from secretary.tools.mutations import load_mutations, merge_calendar_events
 from secretary.tools.store import load_calendar
 
 LIST_EVENTS_DESCRIPTION = (
@@ -34,15 +35,19 @@ LIST_EVENTS_SCHEMA: dict[str, Any] = {
 }
 
 
-def list_events(date_str: str, *, calendar_path: str | None = None) -> dict[str, Any]:
+def list_events(
+    date_str: str,
+    *,
+    calendar_path: str | None = None,
+    mutations_path: str | None = None,
+) -> dict[str, Any]:
     """Return production-shaped event payloads for one day (verbose on purpose)."""
     day = _parse_date(date_str)
     store = load_calendar(calendar_path)
-    matched: list[dict[str, Any]] = []
-    for event in store.get("events") or []:
-        start = str(event.get("start") or "")
-        if _event_on_day(start, day):
-            matched.append(dict(event))
+    # --- Learn: reads see fixture + HITL-approved mutation overlay ---
+    mut = load_mutations(mutations_path)
+    all_events = merge_calendar_events(list(store.get("events") or []), mut)
+    matched = [dict(e) for e in all_events if _event_on_day(str(e.get("start") or ""), day)]
 
     return {
         "ok": True,
@@ -53,7 +58,6 @@ def list_events(date_str: str, *, calendar_path: str | None = None) -> dict[str,
         "exported_at": store.get("exported_at"),
         "count": len(matched),
         "events": matched,
-        # Verbose envelope to stress context later (Step 11).
         "meta": {
             "partial": False,
             "warnings": [],
@@ -61,6 +65,7 @@ def list_events(date_str: str, *, calendar_path: str | None = None) -> dict[str,
             "page": 1,
             "page_size": 100,
             "next_page_token": None,
+            "mutations_applied": True,
         },
     }
 
@@ -75,7 +80,6 @@ def _parse_date(date_str: str) -> date:
 def _event_on_day(start_iso: str, day: date) -> bool:
     if not start_iso:
         return False
-    # Accept offset ISO; fall back to date prefix.
     try:
         dt = datetime.fromisoformat(start_iso)
         return dt.date() == day

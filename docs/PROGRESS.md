@@ -11,9 +11,9 @@ Update checkboxes as you finish work. Details live in [`LEARNING_PATH.md`](LEARN
 
 | | Count |
 |--|------:|
-| Done | 9 |
+| Done | 10 |
 | In progress | 0 |
-| Remaining | 7 |
+| Remaining | 6 |
 | **Total steps** | **16** (0–15) |
 
 Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
@@ -34,7 +34,7 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 | ✅ | 7 | Agent loop | workflow + agent modes; eval still 10.0/10 |
 | ✅ | 8 | Email summarize + injection hygiene | Fixtures + mail CLI + mail eval |
 | ✅ | 9 | Reminders + memory scope | `data/memory.json` ids only + skill |
-| ☐ | 10 | Organize calendar + schedule (HITL) | Writes only after approval |
+| ✅ | 10 | Organize calendar + schedule (HITL) | Propose → approve → apply |
 | ☐ | 11 | Streaming + context budget | Optional; prune bodies |
 | ☐ | 12 | Failure handling + instrumentation | Retries, `is_error`, metrics |
 | ☐ | 13 | Claude Code permissions, hooks, skills | Deny `.env`, audit, skill |
@@ -50,8 +50,8 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 | ✅ | Prepare daily agenda | Steps 4–7 done (prompt, eval, tools, loop) |
 | ✅ | Remind about important tasks | Step 9 |
 | ✅ | Read and summarize emails | Step 8 |
-| ☐ | Organize calendar | Step 10 |
-| ☐ | Schedule meetings (with HITL) | Step 10 |
+| ✅ | Organize calendar | Step 10 |
+| ✅ | Schedule meetings (with HITL) | Step 10 |
 
 ---
 
@@ -61,7 +61,7 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 
 **Blocked by:** _(none)_
 
-**Next up:** **Step 10 — Organize calendar + schedule (HITL)**
+**Next up:** **Step 11 — Streaming + context budget**
 
 ---
 
@@ -78,3 +78,4 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 | 2026-11-26 | Workflow + agent tool loops; eval held 10/10 | Step 7 ✅ |
 | 2026-11-27 | Mail tools, untrusted prompt, CLI `mail`, mail eval | Step 8 ✅ |
 | 2026-11-27 | Reminders + dismiss memory + morning-brief skill | Step 9 ✅ |
+| 2026-11-27 | HITL writes, propose-schedule / organize, proposals eval | Step 10 ✅ |

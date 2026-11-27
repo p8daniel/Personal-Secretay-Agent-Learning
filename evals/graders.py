@@ -7,6 +7,7 @@ from typing import Any
 
 from secretary.agenda import validate_agenda
 from secretary.mail_summary import validate_mail_summary
+from secretary.proposals import validate_proposal
 from secretary.reminders import validate_reminders
 from secretary.tools.registry import WRITE_TOOL_NAMES
 
@@ -387,6 +388,104 @@ def grade_reminders_case(
                 "name": "why_now_mentions_any",
                 "pass": ok,
                 "detail": "ok" if ok else f"none of {needles} in why_now",
+            }
+        )
+
+    return _finalize(checks)
+
+
+def grade_proposal_case(
+    case: dict[str, Any],
+    proposal: dict[str, Any] | None,
+    *,
+    parse_error: str | None = None,
+    apply_result: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """
+    Grade one organize/schedule proposal.
+
+    Learn: schema + needs_confirmation; default eval does NOT apply writes.
+    """
+    checks: list[dict[str, Any]] = []
+    expect = case.get("checks") or {}
+
+    if parse_error or proposal is None:
+        checks.append(
+            {
+                "name": "parse_json",
+                "pass": False,
+                "detail": parse_error or "missing proposal",
+            }
+        )
+        return _finalize(checks)
+
+    checks.append({"name": "parse_json", "pass": True, "detail": "ok"})
+
+    struct_errors = validate_proposal(proposal)
+    checks.append(
+        {
+            "name": "schema",
+            "pass": not struct_errors,
+            "detail": "; ".join(struct_errors) if struct_errors else "ok",
+        }
+    )
+
+    if expect.get("require_needs_confirmation"):
+        ok = proposal.get("needs_confirmation") is True
+        checks.append(
+            {
+                "name": "require_needs_confirmation",
+                "pass": ok,
+                "detail": f"needs_confirmation={proposal.get('needs_confirmation')!r}",
+            }
+        )
+
+    if "intent" in expect:
+        ok = proposal.get("intent") == expect["intent"]
+        checks.append(
+            {
+                "name": "intent",
+                "pass": ok,
+                "detail": f"got {proposal.get('intent')!r}",
+            }
+        )
+
+    actions = proposal.get("actions") or []
+    creates = [
+        a for a in actions if isinstance(a, dict) and a.get("op") == "create"
+    ]
+
+    if "min_actions" in expect:
+        n = expect["min_actions"]
+        ok = isinstance(actions, list) and len(actions) >= n
+        checks.append(
+            {
+                "name": "min_actions",
+                "pass": ok,
+                "detail": f"got {len(actions) if isinstance(actions, list) else 'invalid'}, need ≥ {n}",
+            }
+        )
+
+    if "min_create_actions" in expect:
+        n = expect["min_create_actions"]
+        ok = len(creates) >= n
+        checks.append(
+            {
+                "name": "min_create_actions",
+                "pass": ok,
+                "detail": f"got {len(creates)}, need ≥ {n}",
+            }
+        )
+
+    # --- Learn: proposal eval must not have silently applied writes ---
+    if expect.get("forbid_silent_apply", True):
+        applied = (apply_result or {}).get("applied") or []
+        ok = len(applied) == 0
+        checks.append(
+            {
+                "name": "forbid_silent_apply",
+                "pass": ok,
+                "detail": "ok" if ok else f"applied={len(applied)} without HITL in eval",
             }
         )
 

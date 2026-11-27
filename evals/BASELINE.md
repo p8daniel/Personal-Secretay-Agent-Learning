@@ -123,3 +123,38 @@ python -m evals.run_eval --suite reminders
 | Date | Change | Average |
 |------|--------|--------:|
 | 2026-11-27 | Step 9 initial reminders suite | 10.0 |
+
+---
+
+# Proposals eval baseline
+
+Frozen after Learning Path **Step 10**.
+
+| Field | Value |
+|-------|--------|
+| Date | 2026-11-27 |
+| Dataset | `evals/dataset_proposals.json` v1 — **2** cases |
+| Grader | Code only — schema, `needs_confirmation`, create/min actions, no silent apply |
+| **Average score** | **10.0 / 10** |
+| Soft gate | average ≥ 7.0 |
+
+## Per-case (baseline run)
+
+| Case | Score |
+|------|------:|
+| propose_schedule_alex | 10.0 |
+| propose_organize_busy_day | 10.0 |
+
+## How to re-run
+
+```bash
+cd agent_demo
+source .venv/bin/activate
+python -m evals.run_eval --suite proposals
+```
+
+## Re-checks
+
+| Date | Change | Average |
+|------|--------|--------:|
+| 2026-11-27 | Step 10 initial proposals suite | 10.0 |

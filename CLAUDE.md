@@ -27,9 +27,13 @@ python -m secretary mail --id mail_injection --mode workflow    # injection hygi
 python -m secretary remind --date 2026-11-25
 python -m secretary remind --dismiss tsk_invoice               # persist dismissal
 python -m secretary remind --list-dismissed
+python -m secretary propose-schedule "30 min with Alex on 2026-12-01 afternoon" --date 2026-12-01
+python -m secretary propose-schedule "..." --date 2026-12-01 --approve   # HITL blanket
+python -m secretary organize --date 2026-11-25                 # proposal only by default
 python -m evals.run_eval
 python -m evals.run_eval --suite mail
 python -m evals.run_eval --suite reminders
+python -m evals.run_eval --suite proposals
 python -m pytest tests/
 ```
 
@@ -37,15 +41,16 @@ If you see `No module named secretary.__main__`, you activated the wrong `.venv`
 
 Agenda quality is judged by `python -m evals.run_eval` against `evals/BASELINE.md` — not by eyeballing.  
 Mail quality: `python -m evals.run_eval --suite mail` (injection → risk flag + zero write tools).  
-Reminders: `python -m evals.run_eval --suite reminders` (due/high + dismissed excluded).
+Reminders: `python -m evals.run_eval --suite reminders` (due/high + dismissed excluded).  
+Proposals: `python -m evals.run_eval --suite proposals` (`needs_confirmation` + no silent apply).
 
 Morning brief (on-demand skill, not always-on): `skills/morning-brief/SKILL.md`.
 
 ## Layout
 
-- `src/secretary/` — application code (`memory.py` = dismissed ids only)
-- `src/secretary/tools/` — mock tools (`list_events`, `list_tasks`, `list_emails`, `get_email`; writes only after Step 10 HITL)
-- `fixtures/` — `calendar.json`, `tasks.json`, `emails.json`, day contexts
+- `src/secretary/` — application code (`memory.py` = dismissed ids; `hitl.py` / `proposals.py` = Step 10)
+- `src/secretary/tools/` — read tools + HITL-gated writes (`create_event` / `update_event` / `delete_event` / `find_free_slot`)
+- `fixtures/` — `calendar.json`, `tasks.json`, `emails.json`, day contexts (immutable)
 - `evals/` — graded cases + baseline
-- `data/` — `memory.json` dismissals (gitignored)
+- `data/` — `memory.json` + `calendar_mutations.json` (gitignored)
 - `skills/` — on-demand workflows (e.g. morning-brief)

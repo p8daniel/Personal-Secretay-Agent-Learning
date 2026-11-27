@@ -253,7 +253,7 @@ Default CLI: `--approve` never implied; interactive `y/N` or explicit `--approve
 | `delete_event` | W | Only after HITL — irreversible | 10 |
 | `complete_task` | W | Only after HITL — not a calendar tool | 10 |
 
-v1 registers **read tools only** until Step 10.
+Step 10+: write tools are registered but **HITL-gated** (`execute_tool(..., approved=True)` only after confirm). Proposal JSON always has `needs_confirmation=true`. Mutations go to `data/calendar_mutations.json` (fixtures stay immutable).
 
 ---
 

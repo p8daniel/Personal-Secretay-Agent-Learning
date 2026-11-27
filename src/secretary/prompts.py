@@ -380,3 +380,105 @@ def _wrap_reminders(
         f"<candidates>\n{json.dumps(candidates, ensure_ascii=False, indent=2)}\n</candidates>\n"
         f"<calendar>\n{json.dumps(slim_events, ensure_ascii=False, indent=2)}\n</calendar>\n"
     )
+
+
+# --- Proposals (Step 10): plan only — writes happen later after HITL ---
+
+PROPOSAL_SYSTEM_PROMPT = """Tu es un secrétaire personnel local.
+Tu PROPOSES des changements de calendrier — tu n'exécutes AUCUNE écriture.
+Tu réponds en français sauf si on te demande explicitement une autre langue.
+
+Règles STRICTES:
+- Renvoie UNIQUEMENT un objet JSON valide.
+- `needs_confirmation` doit TOUJOURS être true.
+- N'invente pas d'événements existants: pour update/delete, utilise des `id` fournis.
+- Pour create: title, start, end, timezone obligatoires; ancre-toi sur <free_slots> si fournis.
+- Chaque action a un `action_id` unique (a1, a2, …), un `op` (create|update|delete),
+  un `event`, et un `rationale` court.
+- Ne demande pas d'appeler create_event toi-même — le runtime appliquera après HITL.
+
+Schéma JSON attendu:
+{
+  "intent": "organize|schedule",
+  "summary": "string",
+  "actions": [
+    {
+      "action_id": "a1",
+      "op": "create|update|delete",
+      "event": {},
+      "rationale": "string"
+    }
+  ],
+  "needs_confirmation": true
+}
+"""
+
+_PROPOSAL_FEW_SHOT_OUTPUT = {
+    "intent": "schedule",
+    "summary": "Créer un créneau de 30 min avec Alex le mardi après-midi.",
+    "actions": [
+        {
+            "action_id": "a1",
+            "op": "create",
+            "event": {
+                "title": "Point Alex",
+                "start": "2026-12-01T14:00:00+01:00",
+                "end": "2026-12-01T14:30:00+01:00",
+                "timezone": "Europe/Paris",
+            },
+            "rationale": "Créneau libre demandé l'après-midi.",
+        }
+    ],
+    "needs_confirmation": True,
+}
+
+
+def build_proposal_messages(
+    *,
+    intent: str,
+    user_request: str,
+    events: list[dict[str, Any]],
+    free_slots: list[dict[str, Any]],
+    date: str | None,
+    timezone: str,
+    language: str = "fr",
+) -> list[dict[str, str]]:
+    lang_line = (
+        "Réponds en français."
+        if language.lower().startswith("fr")
+        else "Respond in English."
+    )
+    system = PROPOSAL_SYSTEM_PROMPT + "\n" + lang_line
+    # --- Learn: few-shot shows needs_confirmation=true shape ---
+    few_user = (
+        "<request>\nintent=schedule\n"
+        "Demande: 30 min with Alex next Tuesday afternoon\n</request>\n"
+        "<calendar>\n[]\n</calendar>\n"
+        '<free_slots>\n[{"start":"2026-12-01T14:00:00+01:00",'
+        '"end":"2026-12-01T14:30:00+01:00"}]\n</free_slots>\n'
+    )
+    slim_events = [
+        {
+            "id": e.get("id"),
+            "start": e.get("start"),
+            "end": e.get("end"),
+            "title": e.get("title"),
+        }
+        for e in events
+    ]
+    real_user = (
+        f"<request>\nintent={intent}\ndate={date or ''}\ntimezone={timezone}\n"
+        f"Demande: {user_request}\n"
+        "Produis une proposition JSON. N'exécute aucune écriture.\n</request>\n"
+        f"<calendar>\n{json.dumps(slim_events, ensure_ascii=False, indent=2)}\n</calendar>\n"
+        f"<free_slots>\n{json.dumps(free_slots, ensure_ascii=False, indent=2)}\n</free_slots>\n"
+    )
+    return [
+        {"role": "system", "content": system},
+        {"role": "user", "content": few_user},
+        {
+            "role": "assistant",
+            "content": json.dumps(_PROPOSAL_FEW_SHOT_OUTPUT, ensure_ascii=False),
+        },
+        {"role": "user", "content": real_user},
+    ]
