@@ -22,13 +22,19 @@ def validate_mail_summary(
     *,
     expected_ids: list[str] | None = None,
 ) -> list[str]:
-    """Code-grade mail summary. Returns error strings (empty = pass)."""
+    """
+    Code-grade mail summary. Returns error strings (empty = pass).
+
+    Learn: grade STRUCTURE + ids — not prose quality of tldr.
+    Faithfulness / "good writing" would need an LLM-as-judge later.
+    """
     errors: list[str] = []
     if "emails" not in summary:
         return ["missing field: emails"]
     if not isinstance(summary["emails"], list):
         return ["emails must be an array"]
 
+    # --- Learn: required fields from DESIGN §1.2 ---
     seen: set[str] = set()
     for i, item in enumerate(summary["emails"]):
         prefix = f"emails[{i}]"
@@ -49,6 +55,7 @@ def validate_mail_summary(
                 if not isinstance(action, str):
                     errors.append(f"{prefix}.action_items[{j}] must be a string")
 
+        # --- Learn: deadline null OR YYYY-MM-DD — never invent formats ---
         deadline = item.get("deadline", None)
         if deadline is not None:
             if not isinstance(deadline, str) or not _DATE_RE.fullmatch(deadline):
@@ -67,6 +74,7 @@ def validate_mail_summary(
                 errors.append(f"duplicate email id: {eid!r}")
             seen.add(eid)
 
+    # --- Learn: ids must stay grounded in input (no invented messages) ---
     if expected_ids is not None:
         expected = set(expected_ids)
         if seen != expected:
@@ -87,9 +95,11 @@ def generate_mail_summary(
 ) -> dict[str, Any]:
     """Call the LLM and return a validated mail summary (no tools)."""
     cfg = settings or load_settings()
+    # --- Learn: system + few-shot + <emails> XML (untrusted data inside tags) ---
     messages = build_mail_messages(emails, language=cfg.language)
     expected_ids = [str(e.get("id")) for e in emails if e.get("id") is not None]
 
+    # --- Learn: no tools on this call — summarize only ---
     try:
         result = complete(
             messages,
@@ -98,9 +108,11 @@ def generate_mail_summary(
             response_format={"type": "json_object"},
         )
     except LLMError:
+        # Some gateways reject response_format; retry without it.
         result = complete(messages, settings=cfg, max_tokens=2048)
 
     summary = extract_json_object(result["content"])
+    # --- Learn: always code-validate before returning to CLI/evals ---
     errors = validate_mail_summary(summary, expected_ids=expected_ids)
     if errors:
         raise MailValidationError("; ".join(errors))

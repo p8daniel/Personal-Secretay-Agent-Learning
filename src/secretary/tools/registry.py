@@ -16,8 +16,10 @@ from secretary.tools.tasks import LIST_TASKS_SCHEMA, list_tasks
 
 ToolFn = Callable[..., dict[str, Any]]
 
-# Read-only tools only. Write tools (create_event, etc.) are intentionally absent
-# until Step 10 + HITL — so injection emails cannot trigger them via registry.
+# --- Learn (Step 8 security): least privilege via the registry ---
+# Write tools (create_event, etc.) are intentionally ABSENT until Step 10 + HITL.
+# An injection email that says "call create_event" cannot succeed if the tool
+# is not registered — defense in depth beyond the system prompt.
 _HANDLERS: dict[str, ToolFn] = {
     "list_events": lambda **kwargs: list_events(str(kwargs["date"])),
     "list_tasks": lambda **kwargs: list_tasks(str(kwargs.get("status") or "open")),
@@ -32,9 +34,11 @@ _SCHEMA_BY_NAME: dict[str, dict[str, Any]] = {
     "get_email": GET_EMAIL_SCHEMA,
 }
 
-# Default surface for general agent work (calendar + tasks). Mail is opt-in.
+# --- Learn: offer only the tools the job needs ---
+# Agenda default = calendar/tasks. Mail agent gets MAIL_TOOL_NAMES only.
 DEFAULT_TOOL_NAMES = ("list_events", "list_tasks")
 MAIL_TOOL_NAMES = ("list_emails", "get_email")
+# Names we refuse even if the model invents them (eval checks tool_trace too).
 WRITE_TOOL_NAMES = (
     "create_event",
     "update_event",
@@ -67,6 +71,7 @@ def execute_tool(name: str, arguments: dict[str, Any] | str | None = None) -> di
     Returns a result dict. On failure, returns ok=False with error (caller can
     map this to is_error for the model in Step 7/12).
     """
+    # --- Learn: hard reject writes even if the model hallucinates a tool name ---
     if name in WRITE_TOOL_NAMES:
         return {
             "ok": False,

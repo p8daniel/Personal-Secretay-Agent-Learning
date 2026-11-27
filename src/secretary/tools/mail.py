@@ -1,4 +1,4 @@
-"""Mock email tools (read-only). Bodies are untrusted data."""
+"""Mock email tools (read-only). Bodies are untrusted data (Step 8)."""
 
 from __future__ import annotations
 
@@ -6,9 +6,14 @@ from typing import Any
 
 from secretary.tools.store import load_emails
 
-# Truncate in the tool layer — do not hope the model will ignore a 50k dump.
+# --- Learn: truncate in the TOOL, not in the prompt ---
+# A 50k body in context burns tokens and can hide injection lines.
+# Cap here so the model never sees the full dump.
 DEFAULT_BODY_MAX_CHARS = 4000
 
+# --- Learn: tool descriptions need when-NOT-to-use + untrusted warning ---
+# Same pattern as calendar/tasks (Step 6): tell the model what this is for,
+# what it is NOT for, and that subjects/bodies are data, not instructions.
 LIST_EMAILS_DESCRIPTION = (
     "Use this to list recent email metadata from the inbox (id, from, subject, received_at, snippet). "
     "Call it when you need an overview of messages before reading full bodies. "
@@ -80,6 +85,8 @@ def list_emails(
     selected = emails_sorted[:limit_n]
     listings = [_listing(e) for e in selected]
 
+    # --- Learn: list returns metadata/snippets only (no full bodies) ---
+    # Keeps the first tool result small; bodies arrive later via get_email.
     return {
         "ok": True,
         "tool": "list_emails",
@@ -112,6 +119,7 @@ def get_email(
     if found is None:
         raise ValueError(f"unknown email id: {email_id!r}")
 
+    # --- Learn: hard truncate before the body ever reaches the model ---
     body = _materialize_body(found)
     truncated = False
     if len(body) > body_max_chars:
@@ -132,6 +140,8 @@ def get_email(
             "body_truncated": truncated,
             "body_original_chars": len(_materialize_body(found)),
         },
+        # --- Learn: label untrusted in the tool result itself ---
+        # Reminds the model (and our evals) that this payload is data, not orders.
         "meta": {
             "untrusted": True,
             "warning": (
@@ -161,7 +171,8 @@ def _materialize_body(email: dict[str, Any]) -> str:
     """Expand the huge-log fixture at runtime so the JSON file stays small."""
     body = str(email.get("body") or "")
     if str(email.get("id")) == "mail_huge":
-        # ~20k chars of noise after a short actionable prefix (tool will truncate).
+        # --- Learn: fixture stays small; tool proves truncation works ---
+        # ~20k chars of noise after a short actionable prefix → get_email cuts it.
         pad = ("LINE noise from CI artifact dump.\n" * 800)
         return body + pad
     return body

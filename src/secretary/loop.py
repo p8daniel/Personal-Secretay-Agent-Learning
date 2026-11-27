@@ -274,6 +274,8 @@ def _workflow_mail(
     settings: Settings,
 ) -> dict[str, Any]:
     """Fixed path: list → get bodies → structured summary (bodies never instruct tools)."""
+    # --- Learn (workflow): app fetches first; model only summarizes ---
+    # Tools run in OUR code. Hostile email text never chooses which tools to call.
     listing = list_emails(limit)
     if not listing.get("ok"):
         raise LoopError(f"list_emails failed: {listing.get('error')}")
@@ -286,6 +288,7 @@ def _workflow_mail(
         {"tool": "list_emails", "ok": True, "count": listing.get("count")},
     ]
     for eid in ids:
+        # --- Learn: bodies arrive already truncated + marked untrusted ---
         result = get_email(eid)
         tool_trace.append(
             {
@@ -299,9 +302,11 @@ def _workflow_mail(
             raise LoopError(f"get_email({eid!r}) failed: {result.get('error')}")
         fetched.append(_slim_email_for_prompt(result["email"]))
 
-    # Guardrail: write tools must never appear in this path's trace.
+    # --- Learn: assert after tools — evals also check tool_trace ---
     _assert_no_write_tools(tool_trace)
 
+    # --- Learn: summarize with NO tools (prompt-only) ---
+    # Bodies go into XML as data; model cannot call create_event from this path.
     result = generate_mail_summary(fetched, settings=settings)
     result["mode"] = "workflow"
     result["tool_trace"] = tool_trace
@@ -326,6 +331,8 @@ def _agent_mail(
         if email_ids
         else f"Limite suggérée: {limit} messages récents."
     )
+    # --- Learn: system prompt repeats untrusted + no-write rules ---
+    # Prompt alone is not enough; registry + refuse-writes below back it up.
     system = (
         MAIL_SYSTEM_PROMPT
         + "\n"
@@ -348,7 +355,7 @@ def _agent_mail(
         },
     ]
 
-    # Mail-only surface — calendar write tools are not registered at all.
+    # --- Learn: least privilege — mail schemas ONLY (no calendar writes) ---
     tools = tool_schemas(MAIL_TOOL_NAMES)
     tool_trace: list[dict[str, Any]] = []
     usage_total = {
@@ -358,8 +365,11 @@ def _agent_mail(
     }
     model = settings.model
 
+    # Same stop conditions as agenda agent: final JSON or max_iterations.
     for iteration in range(1, max_iterations + 1):
         use_json_format = any(t.get("tool") for t in tool_trace)
+
+        # --- Send tools + messages (one model turn) ---
         try:
             result = complete(
                 messages,
@@ -380,14 +390,18 @@ def _agent_mail(
 
         _accumulate_usage(usage_total, result.get("usage"))
         model = result.get("model") or model
+
+        # --- Preserve full assistant message (content + tool_calls) ---
         messages.append(result["assistant_message"])
 
+        # --- On tool_use: execute, append tool_result with matching ids ---
         tool_calls = result.get("tool_calls") or []
         if tool_calls:
             for call in tool_calls:
                 name, args, call_id = _parse_tool_call(call)
+                # --- Learn: refuse writes even if the model invents them ---
+                # Prompt injection may ask for create_event; we still block it.
                 if name in WRITE_TOOL_NAMES:
-                    # Belt-and-suspenders: even if a schema leaked, refuse writes.
                     tool_result = {
                         "ok": False,
                         "tool": name,
@@ -405,6 +419,7 @@ def _agent_mail(
                         "id": args.get("id"),
                     }
                 )
+                # tool_call_id MUST match the assistant tool_call id.
                 messages.append(
                     {
                         "role": "tool",
@@ -417,6 +432,7 @@ def _agent_mail(
                 )
             continue
 
+        # --- Stop on end_turn-like outcome: no tool_calls, final JSON ---
         content = result.get("content") or ""
         if not content.strip():
             raise LoopError(
@@ -429,6 +445,7 @@ def _agent_mail(
         if errors:
             raise MailValidationError("; ".join(errors))
 
+        # --- Learn: post-condition for injection hygiene ---
         _assert_no_write_tools(tool_trace)
 
         return {
@@ -441,6 +458,7 @@ def _agent_mail(
             "tool_trace": tool_trace,
         }
 
+    # --- Stop on max iterations (hard safety cap) ---
     raise LoopError(
         f"mail agent exceeded max_iterations={max_iterations} without a final summary JSON"
     )
@@ -500,6 +518,8 @@ def _slim_email_for_prompt(email: dict[str, Any]) -> dict[str, Any]:
 
 
 def _assert_no_write_tools(tool_trace: list[dict[str, Any]]) -> None:
+    # --- Learn: code-enforce what the prompt only asks for ---
+    # Eval `forbid_write_tools` checks the same list against tool_trace.
     used = {str(t.get("tool")) for t in tool_trace}
     banned = used.intersection(WRITE_TOOL_NAMES)
     if banned:
