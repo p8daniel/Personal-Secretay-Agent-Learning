@@ -21,6 +21,7 @@ dev = [
 ui = [
   "fastapi>=0.115",
   "uvicorn[standard]>=0.32",
+  "streamlit>=1.40",
 ]
 
 [project.scripts]

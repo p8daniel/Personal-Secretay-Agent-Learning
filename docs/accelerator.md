@@ -25,22 +25,34 @@ python -m pytest tests/ -q
 
 Use **this** `.venv`. A parent-repo venv may ship another PyPI package named `secretary`.
 
-## Local console (optional UI)
+## Local consoles (optional UI)
 
-Personal local UI only — **no auth**; API binds `127.0.0.1:8765`.
+Personal local UIs only — **no auth**; bind to `127.0.0.1`.
+
+### React + FastAPI
 
 ```bash
 # terminal 1
 pip install -e ".[ui,dev]"
-python -m secretary.api
+python -m secretary.api          # http://127.0.0.1:8765
 
 # terminal 2
 cd ui && npm install && npm run dev
 # open http://127.0.0.1:5173  (Vite proxies /api → :8765)
 ```
 
-HITL: Propose/Organize return a proposal first; **Approve & apply** re-POSTs with `approve=true` (same as CLI `--approve`).  
-Monitor: live metrics via SSE (`GET /api/metrics/stream`), audit tail, dismissed reminder ids.
+HITL: Propose/Organize return a proposal first; **Approve & apply** re-POSTs with `approve=true`.  
+Monitor: SSE metrics (`GET /api/metrics/stream`), audit tail, dismissed reminder ids.
+
+### Streamlit (same agent, no Node)
+
+```bash
+pip install -e ".[ui]"
+streamlit run streamlit_app.py --server.address 127.0.0.1
+```
+
+Calls `loop.py` / `metrics.STORE` in-process (does not require the FastAPI server).  
+HITL and monitor tabs mirror the React console. Metrics are per Streamlit process (separate from the API process if both run).
 
 ## Parameter knobs (no code changes)
 
