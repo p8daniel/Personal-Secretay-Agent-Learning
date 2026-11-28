@@ -156,6 +156,9 @@ Outputs must be **machine-checkable**. Do not assert exact prose; assert schema 
 
 ## 2. Failure handling
 
+Implemented in `errors.py` + `client.call_with_retries` / `execute_tool` (`is_error`).  
+Instrumentation: `metrics.log_call` → one stderr line per LLM/tool call (`tokens`, `latency_ms`, `error`).
+
 | Failure | Retriable / terminal | User-facing behavior |
 |---------|----------------------|----------------------|
 | API rate limit / overload (429, 529, or Mammouth equivalent) | Retriable | Wait (honor retry-after if present), exponential backoff, max 3 attempts; then “LLM busy — try again shortly” |

@@ -3,7 +3,7 @@
 Single place to see **done** vs **still to do**.  
 Update checkboxes as you finish work. Details live in [`LEARNING_PATH.md`](LEARNING_PATH.md) and [`DESIGN.md`](DESIGN.md).
 
-**Last updated:** 2026-11-27
+**Last updated:** 2026-11-28
 
 ---
 
@@ -11,9 +11,9 @@ Update checkboxes as you finish work. Details live in [`LEARNING_PATH.md`](LEARN
 
 | | Count |
 |--|------:|
-| Done | 11 |
+| Done | 12 |
 | In progress | 0 |
-| Remaining | 5 |
+| Remaining | 4 |
 | **Total steps** | **16** (0–15) |
 
 Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
@@ -36,7 +36,7 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 | ✅ | 9 | Reminders + memory scope | `data/memory.json` ids only + skill |
 | ✅ | 10 | Organize calendar + schedule (HITL) | Propose → approve → apply |
 | ✅ | 11 | Streaming + context budget | Assembler + compact/prune |
-| ☐ | 12 | Failure handling + instrumentation | Retries, `is_error`, metrics |
+| ✅ | 12 | Failure handling + instrumentation | Retries, `is_error`, metrics |
 | ☐ | 13 | Claude Code permissions, hooks, skills | Deny `.env`, audit, skill |
 | ☐ | 14 | Live integrations (optional) | IMAP read-only, then MCP/calendar |
 | ☐ | 15 | Production gate + package for reuse | Ship checklist + accelerator docs |
@@ -61,7 +61,7 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 
 **Blocked by:** _(none)_
 
-**Next up:** **Step 12 — Failure handling + instrumentation**
+**Next up:** **Step 13 — Claude Code permissions, hooks, skills**
 
 ---
 
@@ -80,3 +80,4 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 | 2026-11-27 | Reminders + dismiss memory + morning-brief skill | Step 9 ✅ |
 | 2026-11-27 | HITL writes, propose-schedule / organize, proposals eval | Step 10 ✅ |
 | 2026-11-27 | Stream assembler, fat tools, compact/prune policy | Step 11 ✅ |
+| 2026-11-28 | Retries vs terminal, tool `is_error`, metrics lines | Step 12 ✅ |

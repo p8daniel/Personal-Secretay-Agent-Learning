@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from typing import Any, Callable, Iterable
 
+from secretary.errors import tool_error_result
+from secretary.metrics import Timer, log_call
 from secretary.tools.calendar import LIST_EVENTS_SCHEMA, list_events
 from secretary.tools.calendar_write import (
     CREATE_EVENT_SCHEMA,
@@ -122,49 +124,82 @@ def execute_tool(
     Learn (HITL): write tools require approved=True. Default approved=False
     means NO calendar mutation — even if the handler exists.
     """
+    timer = Timer()
     # --- Learn: hard gate — no approve flag ⇒ no write ---
     if name in WRITE_TOOL_NAMES and not approved:
-        return {
-            "ok": False,
-            "tool": name,
-            "error": (
+        result = tool_error_result(
+            name,
+            (
                 f"write tool {name!r} blocked: HITL approval required "
                 "(pass approved=True only after explicit human confirm)"
             ),
-            "needs_confirmation": True,
-            "known_tools": registered_tool_names(),
-        }
+            extra={
+                "needs_confirmation": True,
+                "known_tools": registered_tool_names(),
+            },
+        )
+        log_call(
+            step=f"tool.{name}",
+            latency_ms=timer.ms(),
+            error=True,
+            detail="hitl_blocked",
+        )
+        return result
 
     if name in WRITE_TOOL_NAMES and name not in _WRITE_HANDLERS:
-        return {
-            "ok": False,
-            "tool": name,
-            "error": f"write tool {name!r} is not implemented yet",
-            "known_tools": registered_tool_names(),
-        }
+        result = tool_error_result(
+            name,
+            f"write tool {name!r} is not implemented yet",
+            extra={"known_tools": registered_tool_names()},
+        )
+        log_call(step=f"tool.{name}", latency_ms=timer.ms(), error=True, detail="not_implemented")
+        return result
 
     if name not in _HANDLERS:
-        return {
-            "ok": False,
-            "tool": name,
-            "error": f"unknown tool: {name}",
-            "known_tools": registered_tool_names(),
-        }
+        result = tool_error_result(
+            name,
+            f"unknown tool: {name}",
+            extra={"known_tools": registered_tool_names()},
+        )
+        log_call(step=f"tool.{name}", latency_ms=timer.ms(), error=True, detail="unknown_tool")
+        return result
 
     args = _normalize_args(arguments)
     try:
-        return _HANDLERS[name](**args)
+        # --- Learn: successful tool result — ok=True, no is_error ---
+        out = _HANDLERS[name](**args)
+        if isinstance(out, dict) and "is_error" not in out:
+            out = dict(out)
+            out.setdefault("ok", True)
+            out["is_error"] = False
+        log_call(step=f"tool.{name}", latency_ms=timer.ms(), error=False)
+        return out
     except TypeError as exc:
-        return {"ok": False, "tool": name, "error": f"invalid arguments: {exc}", "arguments": args}
+        result = tool_error_result(
+            name,
+            f"invalid arguments: {exc}",
+            extra={"arguments": args},
+        )
+        log_call(step=f"tool.{name}", latency_ms=timer.ms(), error=True, detail="type_error")
+        return result
     except ValueError as exc:
-        return {"ok": False, "tool": name, "error": str(exc), "arguments": args}
+        result = tool_error_result(name, str(exc), extra={"arguments": args})
+        log_call(step=f"tool.{name}", latency_ms=timer.ms(), error=True, detail="value_error")
+        return result
     except Exception as exc:  # noqa: BLE001
-        return {
-            "ok": False,
-            "tool": name,
-            "error": f"{type(exc).__name__}: {exc}",
-            "arguments": args,
-        }
+        # Tool exceptions → is_error for the model (not HTTP-retried here).
+        result = tool_error_result(
+            name,
+            f"{type(exc).__name__}: {exc}",
+            extra={"arguments": args},
+        )
+        log_call(
+            step=f"tool.{name}",
+            latency_ms=timer.ms(),
+            error=True,
+            detail=type(exc).__name__,
+        )
+        return result
 
 
 def _openai_tool(schema: dict[str, Any]) -> dict[str, Any]:

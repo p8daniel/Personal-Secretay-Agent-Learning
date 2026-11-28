@@ -71,9 +71,11 @@ def compact_tool_result(result: dict[str, Any]) -> dict[str, Any]:
 
     Learn: production mocks are intentionally large; the model only needs slim fields.
     """
-    if not result.get("ok", True):
+    if not result.get("ok", True) or result.get("is_error"):
+        # --- Learn: preserve is_error so the model sees tool failure clearly ---
         return {
             "ok": False,
+            "is_error": True,
             "tool": result.get("tool"),
             "error": result.get("error"),
         }

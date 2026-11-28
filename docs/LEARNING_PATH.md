@@ -338,9 +338,9 @@ Secretary-specific prompts while writing:
 
 **Done when:**
 
-- [ ] Retries do not hammer terminal errors
-- [ ] One dashboard/log line per call with the three metrics
-- [ ] DESIGN failure table matches code
+- [x] Retries do not hammer terminal errors
+- [x] One dashboard/log line per call with the three metrics
+- [x] DESIGN failure table matches code
 
 ---
 

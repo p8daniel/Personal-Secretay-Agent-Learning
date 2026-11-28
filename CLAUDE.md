@@ -50,7 +50,8 @@ Morning brief (on-demand skill, not always-on): `skills/morning-brief/SKILL.md`.
 
 ## Layout
 
-- `src/secretary/` — application code (`streaming.py` / `context_budget.py` = Step 11; HITL = Step 10)
+- `src/secretary/` — application code (`errors.py` / `metrics.py` = Step 12; streaming/context = Step 11; HITL = Step 10)
+- Metrics: stderr lines `metrics step=... latency_ms=... prompt_tokens=... error=0|1`
 - `src/secretary/tools/` — read tools + HITL-gated writes (`create_event` / `update_event` / `delete_event` / `find_free_slot`)
 - `fixtures/` — `calendar.json`, `tasks.json`, `emails.json`, day contexts (immutable)
 - `evals/` — graded cases + baseline
