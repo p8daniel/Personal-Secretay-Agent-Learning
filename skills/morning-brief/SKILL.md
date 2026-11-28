@@ -1,26 +1,36 @@
-# Skill: morning-brief (Step 9 — on-demand)
+---
+name: morning-brief
+description: >-
+  Run the morning brief workflow: daily agenda + reminders + email summary.
+  Use when the user asks for a morning brief, start-of-day pack, or
+  "quoi faire aujourd'hui".
+---
 
-**Learn (Phase H):** keep always-on rules short (`CLAUDE.md`). Put multi-step
-workflows in a skill so instructions load only when needed — they do not sit
-in every prompt forever.
+# Skill: morning-brief (Step 13 — on-demand)
 
-## When to use
+**Learn (Phase H / I):** keep always-on rules short (`CLAUDE.md`). Skills load
+only when needed — they are not dumped into every turn.
 
-User asks for a morning brief / “quoi faire aujourd’hui” / start-of-day pack.
+## Paths
 
-## Steps (fixtures / local CLI)
+Use **repo-relative** paths from `agent_demo/` (never absolute `/Users/...`).
+
+## Steps
 
 ```bash
-cd agent_demo && source .venv/bin/activate
-python -m secretary agenda --date YYYY-MM-DD --mode workflow
-python -m secretary remind --date YYYY-MM-DD
+# From agent_demo/
+source .venv/bin/activate
+DATE="${DATE:-2026-11-25}"
+
+python -m secretary agenda --date "$DATE" --mode workflow
+python -m secretary remind --date "$DATE"
 python -m secretary mail --limit 5 --mode workflow
 ```
 
-Combine the three JSON outputs for the user. Do **not** dump full email bodies
-into follow-up context after summarizing — keep the mail `tldr` only.
+Combine the three JSON outputs for the user.
 
-## Memory
+## Afterward
 
-Respect `data/memory.json` dismissals (`secretary remind --list-dismissed`).
-Do not re-remind dismissed task ids. Do not store chat transcripts in memory.
+- Do **not** keep raw email bodies in follow-up context — mail `tldr` only.
+- Respect dismissals: `python -m secretary remind --list-dismissed`.
+- Do not run `--approve` calendar writes as part of the morning brief.

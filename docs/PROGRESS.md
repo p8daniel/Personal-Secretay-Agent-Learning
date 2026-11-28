@@ -11,9 +11,9 @@ Update checkboxes as you finish work. Details live in [`LEARNING_PATH.md`](LEARN
 
 | | Count |
 |--|------:|
-| Done | 12 |
+| Done | 13 |
 | In progress | 0 |
-| Remaining | 4 |
+| Remaining | 3 |
 | **Total steps** | **16** (0–15) |
 
 Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
@@ -37,7 +37,7 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 | ✅ | 10 | Organize calendar + schedule (HITL) | Propose → approve → apply |
 | ✅ | 11 | Streaming + context budget | Assembler + compact/prune |
 | ✅ | 12 | Failure handling + instrumentation | Retries, `is_error`, metrics |
-| ☐ | 13 | Claude Code permissions, hooks, skills | Deny `.env`, audit, skill |
+| ✅ | 13 | Claude Code permissions, hooks, skills | Deny `.env`, audit, skill |
 | ☐ | 14 | Live integrations (optional) | IMAP read-only, then MCP/calendar |
 | ☐ | 15 | Production gate + package for reuse | Ship checklist + accelerator docs |
 
@@ -61,7 +61,7 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 
 **Blocked by:** _(none)_
 
-**Next up:** **Step 13 — Claude Code permissions, hooks, skills**
+**Next up:** **Step 14 — Live integrations (optional)** (or skip to Step 15)
 
 ---
 
@@ -81,3 +81,4 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 | 2026-11-27 | HITL writes, propose-schedule / organize, proposals eval | Step 10 ✅ |
 | 2026-11-27 | Stream assembler, fat tools, compact/prune policy | Step 11 ✅ |
 | 2026-11-28 | Retries vs terminal, tool `is_error`, metrics lines | Step 12 ✅ |
+| 2026-11-28 | Deny `.env` + hooks + morning-brief skill; 72 tests | Step 13 ✅ |

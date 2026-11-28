@@ -16,3 +16,4 @@ Short notes after each session.
 | 2026-11-27 | Step 10: propose JSON with needs_confirmation=true; writes only via execute_tool(approved=True) after HITL; fixtures never mutated (overlay). |
 | 2026-11-27 | Step 11: stream = buffer then commit (discard on interrupt); fat tools + compact every turn; prune email bodies after summarize; max 8 turns. |
 | 2026-11-28 | Step 12: classify 429/5xx vs 401/400; backoff + Retry-After; tool `is_error`; metrics line = tokens + latency + error; simulated 429 recovers. |
+| 2026-11-28 | Step 13: deny + PreToolUse exit 2 + PostToolUse audit; short CLAUDE.md + `.claude/rules/`; skills on-demand (no `/Users/...` paths). |

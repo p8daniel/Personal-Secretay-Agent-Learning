@@ -358,9 +358,9 @@ Secretary-specific prompts while writing:
 
 **Done when:**
 
-- [ ] Deny rule for `.env` verified
-- [ ] Audit log receives write attempts
-- [ ] Skill runs without absolute `/Users/...` paths
+- [x] Deny rule for `.env` verified (settings + `deny_secrets.py` exit 2; `tests/test_claude_hooks.py`)
+- [x] Audit log receives write attempts (`data/audit.log` via `audit_writes.py`)
+- [x] Skill runs without absolute `/Users/...` paths (`skills/morning-brief/SKILL.md`)
 
 ---
 

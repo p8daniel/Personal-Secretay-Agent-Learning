@@ -219,7 +219,7 @@ Instrumentation: `metrics.log_call` → one stderr line per LLM/tool call (`toke
 | Create / update / delete event | Yes (mock first) | **HITL required** |
 | Delete / complete task | Yes (mock) | **HITL required** |
 | Send email | **No** | — |
-| Read `.env` / secrets | **No** | Deny rule / hook (Step 13) |
+| Read `.env` / secrets | **No** | `.claude/settings.json` deny + `deny_secrets.py` PreToolUse (exit 2) |
 | Shell / arbitrary code | **No** | Not registered as tools |
 
 ### HITL placement
@@ -306,7 +306,7 @@ secretary morning-brief          # agenda + remind + mail tldr
 - All processing of mail/calendar content happens in the local process; content is sent to the LLM provider as part of prompts — **assume provider sees prompt content**.
 - Do not put secrets, passwords, or full payment card data into fixtures or prompts.
 - Prefer truncating email bodies (e.g. first 4k chars) before send.
-- Audit log (Step 13): store tool name + ids + timestamps, not full mail bodies.
+- Audit log: `data/audit.log` via PostToolUse `audit_writes.py` — tool name + ids/commands + timestamps, not full mail bodies or `.env` contents.
 - v1 is single-machine personal use; no shared multi-tenant deployment.
 
 ---
