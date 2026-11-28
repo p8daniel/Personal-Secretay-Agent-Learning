@@ -11,9 +11,9 @@ Update checkboxes as you finish work. Details live in [`LEARNING_PATH.md`](LEARN
 
 | | Count |
 |--|------:|
-| Done | 13 |
+| Done | 14 |
 | In progress | 0 |
-| Remaining | 3 |
+| Remaining | 1 (optional) |
 | **Total steps** | **16** (0–15) |
 
 Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
@@ -38,8 +38,8 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 | ✅ | 11 | Streaming + context budget | Assembler + compact/prune |
 | ✅ | 12 | Failure handling + instrumentation | Retries, `is_error`, metrics |
 | ✅ | 13 | Claude Code permissions, hooks, skills | Deny `.env`, audit, skill |
-| ☐ | 14 | Live integrations (optional) | IMAP read-only, then MCP/calendar |
-| ☐ | 15 | Production gate + package for reuse | Ship checklist + accelerator docs |
+| ⏸ | 14 | Live integrations (optional) | Deferred — fixtures path is the ship default |
+| ✅ | 15 | Production gate + package for reuse | Ship checklist + accelerator docs |
 
 ---
 
@@ -61,7 +61,7 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 
 **Blocked by:** _(none)_
 
-**Next up:** **Step 14 — Live integrations (optional)** (or skip to Step 15)
+**Next up:** _(learning path complete for fixtures v1)_ — optional **Step 14** later
 
 ---
 
@@ -82,3 +82,4 @@ Legend: ☐ not started · ◐ in progress · ✅ done · ⏸ skipped / deferred
 | 2026-11-27 | Stream assembler, fat tools, compact/prune policy | Step 11 ✅ |
 | 2026-11-28 | Retries vs terminal, tool `is_error`, metrics lines | Step 12 ✅ |
 | 2026-11-28 | Deny `.env` + hooks + morning-brief skill; 72 tests | Step 13 ✅ |
+| 2026-11-28 | SHIP_CHECKLIST + accelerator; env knobs; baseline pins | Step 15 ✅ (14 ⏸) |

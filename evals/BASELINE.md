@@ -1,3 +1,16 @@
+# Eval baselines + promote / rollback (Step 15)
+
+| Field | Ship value |
+|-------|------------|
+| Live model (`SECRETARY_MODEL`) | `claude-sonnet-5-5` |
+| Rollback model (`SECRETARY_ROLLBACK_MODEL`) | `claude-sonnet-5-5` (same pin until a second model is graded) |
+| Prompt bundle (`PROMPT_VERSION`) | `2026-11-28.v1` |
+| Soft gate (all suites) | average ≥ **7.0** |
+
+Before changing prompts, model, or tools: re-run every suite below; keep the change only if scores hold/improve, or update this file intentionally.
+
+---
+
 # Agenda eval baseline
 
 Frozen after Learning Path **Step 5**.
@@ -158,3 +171,4 @@ python -m evals.run_eval --suite proposals
 | Date | Change | Average |
 |------|--------|--------:|
 | 2026-11-27 | Step 10 initial proposals suite | 10.0 |
+| 2026-11-28 | Step 15 ship gate — model/prompt pins recorded; fixtures path unchanged | 10.0 (prior) |

@@ -17,3 +17,4 @@ Short notes after each session.
 | 2026-11-27 | Step 11: stream = buffer then commit (discard on interrupt); fat tools + compact every turn; prune email bodies after summarize; max 8 turns. |
 | 2026-11-28 | Step 12: classify 429/5xx vs 401/400; backoff + Retry-After; tool `is_error`; metrics line = tokens + latency + error; simulated 429 recovers. |
 | 2026-11-28 | Step 13: deny + PreToolUse exit 2 + PostToolUse audit; short CLAUDE.md + `.claude/rules/`; skills on-demand (no `/Users/...` paths). |
+| 2026-11-28 | Step 15: ship gate honest (MCP deferred); accelerator knobs (TZ/hours/model/HITL); rollback pin = live pin until a second model is graded. |

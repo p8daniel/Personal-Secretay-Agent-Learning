@@ -288,11 +288,17 @@ secretary morning-brief          # agenda + remind + mail tldr
 |----------|---------|
 | `MAMMOUTH_API_KEY` | LLM auth |
 | `MAMMOUTH_BASE_URL` | Default `https://api.mammouth.ai/v1` |
-| `SECRETARY_MODEL` | Pinned model id |
+| `SECRETARY_MODEL` | Pinned live model id |
+| `SECRETARY_ROLLBACK_MODEL` | Prior pin for rollback |
+| `SECRETARY_PROMPT_VERSION` | Prompt bundle id (default `2026-11-28.v1`) |
 | `SECRETARY_TZ` | Default `Europe/Paris` |
 | `SECRETARY_LANG` | `fr` \| `en` |
-| `SECRETARY_DATA` | `fixtures` \| `imap` (mail) |
+| `SECRETARY_WORK_START` / `SECRETARY_WORK_END` | Free-slot window (default `09:00`–`18:00`) |
+| `SECRETARY_HITL_REQUIRED` | `true` (default) — writes need explicit approve |
+| `SECRETARY_DATA` | `fixtures` \| `imap` (mail; Step 14) |
 | `IMAP_HOST` / `IMAP_USER` / `IMAP_PASSWORD` | Only if IMAP enabled |
+
+Reuse packaging: `docs/accelerator.md`. Ship gate: `docs/SHIP_CHECKLIST.md`.
 
 ### Data location
 

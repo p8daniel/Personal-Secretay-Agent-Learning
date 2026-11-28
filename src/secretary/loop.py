@@ -13,7 +13,7 @@ from secretary.agenda import (
     validate_agenda,
 )
 from secretary.client import LLMError, complete
-from secretary.config import Settings, load_settings
+from secretary.config import Settings, hitl_required as hitl_required_flag, load_settings
 from secretary.context_budget import (
     MAX_AGENT_TURNS,
     compact_tool_result,
@@ -173,10 +173,18 @@ def propose_calendar_change(
         )
         return result
 
+    # --- Learn (Step 15): SECRETARY_HITL_REQUIRED=false is demo-only auto-approve ---
+    effective_approve_all = approve_all
+    if not hitl_required_flag():
+        effective_approve_all = True
+        result["hitl_note"] = (
+            "SECRETARY_HITL_REQUIRED=false — auto-approving writes (not for production)"
+        )
+
     # --- Learn: apply path still checks HITL per action ---
     apply_result = apply_proposal(
         result["proposal"],
-        approve_all=approve_all,
+        approve_all=effective_approve_all,
         approve_ids=approve_ids,
         interactive=interactive,
     )

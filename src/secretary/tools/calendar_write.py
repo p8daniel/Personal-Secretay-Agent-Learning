@@ -7,16 +7,18 @@ from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from secretary.config import work_hours
 from secretary.tools.calendar import list_events
 from secretary.tools.mutations import load_mutations, save_mutations
 from secretary.tools.store import clear_store_cache, load_calendar
 
-# Confirmed in DESIGN: work hours for free-slot / organize.
+# Defaults match DESIGN; runtime uses SECRETARY_WORK_START / SECRETARY_WORK_END.
 WORK_START = time(9, 0)
 WORK_END = time(18, 0)
 
 FIND_FREE_SLOT_DESCRIPTION = (
-    "Use this to suggest free windows on a calendar day within work hours (09:00–18:00). "
+    "Use this to suggest free windows on a calendar day within configured work hours "
+    "(env SECRETARY_WORK_START / SECRETARY_WORK_END, default 09:00–18:00). "
     "Call it when proposing a new meeting time. "
     "Do not use this to create or modify events — it is read-only. "
     "Do not use this for tasks or email. "
@@ -131,8 +133,10 @@ def find_free_slot(
     tz_name = str(listing.get("timezone") or "Europe/Paris")
     tz = ZoneInfo(tz_name)
     day = date.fromisoformat(date_str)
-    work_start = datetime.combine(day, WORK_START, tzinfo=tz)
-    work_end = datetime.combine(day, WORK_END, tzinfo=tz)
+    # --- Learn (Step 15): work hours parameterized via env ---
+    start_t, end_t = work_hours()
+    work_start = datetime.combine(day, start_t, tzinfo=tz)
+    work_end = datetime.combine(day, end_t, tzinfo=tz)
     need = timedelta(minutes=duration)
 
     busy: list[tuple[datetime, datetime]] = []
@@ -181,7 +185,10 @@ def find_free_slot(
         "tool": "find_free_slot",
         "query": {"date": date_str, "duration_minutes": duration},
         "timezone": tz_name,
-        "work_hours": {"start": "09:00", "end": "18:00"},
+        "work_hours": {
+            "start": start_t.strftime("%H:%M"),
+            "end": end_t.strftime("%H:%M"),
+        },
         "count": len(slots),
         "slots": slots[:5],  # keep compact
         "meta": {"note": "Read-only suggestions — create_event requires HITL"},

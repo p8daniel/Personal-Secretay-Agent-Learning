@@ -2,7 +2,8 @@
 
 Local CLI secretary: daily agenda, mail summaries, reminders, calendar proposals with HITL.
 
-Design and learning path: `docs/DESIGN.md`, `docs/LEARNING_PATH.md`, `docs/PROGRESS.md`.
+Design and learning path: `docs/DESIGN.md`, `docs/LEARNING_PATH.md`, `docs/PROGRESS.md`.  
+Reuse / ship: `docs/accelerator.md`, `docs/SHIP_CHECKLIST.md`, `evals/BASELINE.md`.
 
 ## Always-on rules
 
@@ -60,3 +61,4 @@ Claude Code (Step 13): `.claude/settings.json` denies `.env*`; PreToolUse `deny_
 - `data/` — `memory.json` + `calendar_mutations.json` + `audit.log` (gitignored)
 - `.claude/` — settings, hooks, rules
 - `skills/` — on-demand workflows (e.g. morning-brief)
+- Configure via `.env` (TZ, work hours, model, HITL) — see `docs/accelerator.md`

@@ -398,9 +398,9 @@ Secretary-specific prompts while writing:
 
 **Done when:**
 
-- [ ] Ship checklist completed honestly
-- [ ] Someone else could configure timezone/hours/model from docs alone
-- [ ] You know your rollback model id and baseline score
+- [x] Ship checklist completed honestly → `docs/SHIP_CHECKLIST.md` (MCP/BAA deferred or N/A)
+- [x] Someone else could configure timezone/hours/model from docs alone → `docs/accelerator.md` + `.env.example`
+- [x] You know your rollback model id and baseline score → `SECRETARY_ROLLBACK_MODEL` + `evals/BASELINE.md` (10.0/10)
 
 ---
 
