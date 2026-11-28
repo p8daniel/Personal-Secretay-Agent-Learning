@@ -11,7 +11,7 @@ from secretary.memory import (
     load_memory,
     undismiss_task,
 )
-from secretary.reminders import select_reminder_candidates, validate_reminders
+from secretary.capabilities.reminders import select_reminder_candidates, validate_reminders
 
 
 def test_memory_roundtrip(tmp_path: Path):

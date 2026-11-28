@@ -7,11 +7,14 @@ import json
 import sys
 from pathlib import Path
 
-from secretary.agenda import (
+from secretary.capabilities.agenda import (
     AgendaValidationError,
     generate_agenda,
     load_day_context,
 )
+from secretary.capabilities.mail_summary import MailValidationError
+from secretary.capabilities.proposals import ProposalValidationError
+from secretary.capabilities.reminders import ReminderValidationError
 from secretary.client import LLMError
 from secretary.config import load_settings
 from secretary.loop import (
@@ -21,7 +24,6 @@ from secretary.loop import (
     propose_calendar_change,
     summarize_mailbox,
 )
-from secretary.mail_summary import MailValidationError
 from secretary.memory import (
     clear_dismissals,
     dismiss_task,
@@ -29,8 +31,6 @@ from secretary.memory import (
     load_memory,
     undismiss_task,
 )
-from secretary.proposals import ProposalValidationError
-from secretary.reminders import ReminderValidationError
 
 
 def main(argv: list[str] | None = None) -> int:

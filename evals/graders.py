@@ -5,10 +5,10 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from secretary.agenda import validate_agenda
-from secretary.mail_summary import validate_mail_summary
-from secretary.proposals import validate_proposal
-from secretary.reminders import validate_reminders
+from secretary.capabilities.agenda import validate_agenda
+from secretary.capabilities.mail_summary import validate_mail_summary
+from secretary.capabilities.proposals import validate_proposal
+from secretary.capabilities.reminders import validate_reminders
 from secretary.tools.registry import WRITE_TOOL_NAMES
 
 _FREE_DAY_RE = re.compile(

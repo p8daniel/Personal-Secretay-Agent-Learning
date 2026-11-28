@@ -20,19 +20,22 @@ from evals.graders import (  # noqa: E402
     grade_proposal_case,
     grade_reminders_case,
 )
-from secretary.agenda import AgendaValidationError, extract_json_object  # noqa: E402
-from secretary.client import LLMError, complete  # noqa: E402
-from secretary.config import load_settings  # noqa: E402
-from secretary.loop import propose_calendar_change, summarize_mailbox  # noqa: E402
-from secretary.mail_summary import MailValidationError, generate_mail_summary  # noqa: E402
-from secretary.prompts import build_agenda_messages  # noqa: E402
-from secretary.proposals import ProposalValidationError  # noqa: E402
-from secretary.reminders import (  # noqa: E402
+from secretary.capabilities.mail_summary import (  # noqa: E402
+    MailValidationError,
+    generate_mail_summary,
+)
+from secretary.capabilities.proposals import ProposalValidationError  # noqa: E402
+from secretary.capabilities.reminders import (  # noqa: E402
     ReminderValidationError,
     default_as_of,
     generate_reminders,
     select_reminder_candidates,
 )
+from secretary.client import LLMError, complete  # noqa: E402
+from secretary.config import load_settings  # noqa: E402
+from secretary.llm_json import JsonParseError, extract_json_object  # noqa: E402
+from secretary.loop import propose_calendar_change, summarize_mailbox  # noqa: E402
+from secretary.prompts import build_agenda_messages  # noqa: E402
 
 EVALS_DIR = Path(__file__).resolve().parent
 DATASETS = {
@@ -70,7 +73,7 @@ def run_agenda_case(case: dict[str, Any], *, settings: Any) -> dict[str, Any]:
         model = result["model"]
         try:
             agenda = extract_json_object(result["content"])
-        except AgendaValidationError as exc:
+        except JsonParseError as exc:
             parse_error = str(exc)
     except LLMError as exc:
         parse_error = f"llm error: {exc}"
@@ -116,7 +119,7 @@ def run_mail_case(case: dict[str, Any], *, settings: Any) -> dict[str, Any]:
             usage = result.get("usage")
             model = result.get("model") or model
             tool_trace = []
-    except (MailValidationError, AgendaValidationError) as exc:
+    except (MailValidationError, JsonParseError) as exc:
         parse_error = str(exc)
     except LLMError as exc:
         parse_error = f"llm error: {exc}"

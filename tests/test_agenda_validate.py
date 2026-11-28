@@ -5,7 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from secretary.agenda import extract_json_object, load_day_context, validate_agenda
+from secretary.capabilities.agenda import load_day_context, validate_agenda
+from secretary.llm_json import extract_json_object
 
 ROOT = Path(__file__).resolve().parents[1]
 

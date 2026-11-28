@@ -6,11 +6,21 @@ import json
 from pathlib import Path
 from typing import Any, Literal
 
-from secretary.agenda import (
+from secretary.capabilities.agenda import (
     AgendaValidationError,
-    extract_json_object,
     generate_agenda,
     validate_agenda,
+)
+from secretary.capabilities.mail_summary import (
+    MailValidationError,
+    generate_mail_summary,
+    validate_mail_summary,
+)
+from secretary.capabilities.proposals import apply_proposal, generate_proposal
+from secretary.capabilities.reminders import (
+    default_as_of,
+    generate_reminders,
+    select_reminder_candidates,
 )
 from secretary.client import LLMError, complete
 from secretary.config import Settings, hitl_required as hitl_required_flag, load_settings
@@ -22,19 +32,9 @@ from secretary.context_budget import (
     slim_event,
     slim_task,
 )
-from secretary.mail_summary import (
-    MailValidationError,
-    generate_mail_summary,
-    validate_mail_summary,
-)
+from secretary.llm_json import JsonParseError, extract_json_object
 from secretary.memory import dismissed_task_ids
 from secretary.prompts import AGENDA_SYSTEM_PROMPT, MAIL_SYSTEM_PROMPT
-from secretary.proposals import apply_proposal, generate_proposal
-from secretary.reminders import (
-    default_as_of,
-    generate_reminders,
-    select_reminder_candidates,
-)
 from secretary.tools import execute_tool, tool_schemas
 from secretary.tools.calendar import list_events
 from secretary.tools.calendar_write import find_free_slot
@@ -440,7 +440,10 @@ def _agent_agenda(
                 f"(finish_reason={result.get('finish_reason')})"
             )
 
-        agenda = extract_json_object(content)
+        try:
+            agenda = extract_json_object(content)
+        except JsonParseError as exc:
+            raise AgendaValidationError(str(exc)) from exc
         errors = validate_agenda(
             agenda,
             expected_date=date_str,
@@ -656,7 +659,10 @@ def _agent_mail(
                 f"(finish_reason={result.get('finish_reason')})"
             )
 
-        summary = extract_json_object(content)
+        try:
+            summary = extract_json_object(content)
+        except JsonParseError as exc:
+            raise MailValidationError(str(exc)) from exc
         errors = validate_mail_summary(summary)
         if errors:
             raise MailValidationError("; ".join(errors))

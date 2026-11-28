@@ -7,9 +7,9 @@ from datetime import date, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from secretary.agenda import extract_json_object
 from secretary.client import LLMError, complete
 from secretary.config import Settings, load_settings
+from secretary.llm_json import JsonParseError, extract_json_object
 from secretary.prompts import build_reminder_messages
 
 URGENTCIES = frozenset({"low", "medium", "high"})
@@ -172,7 +172,10 @@ def generate_reminders(
     except LLMError:
         result = complete(messages, settings=cfg, max_tokens=1024)
 
-    payload = extract_json_object(result["content"])
+    try:
+        payload = extract_json_object(result["content"])
+    except JsonParseError as exc:
+        raise ReminderValidationError(str(exc)) from exc
     # Ensure as_of from our clock if model omits/drifts (still validate).
     if not isinstance(payload.get("as_of"), str) or not payload["as_of"].strip():
         payload["as_of"] = as_of

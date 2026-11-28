@@ -10,7 +10,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from evals.graders import grade_mail_case  # noqa: E402
-from secretary.mail_summary import validate_mail_summary  # noqa: E402
+from secretary.capabilities.mail_summary import validate_mail_summary  # noqa: E402
 
 
 def test_validate_mail_summary_ok():

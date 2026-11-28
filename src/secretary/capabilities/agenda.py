@@ -11,11 +11,11 @@ from collections.abc import Callable
 
 from secretary.client import LLMError, complete, complete_stream
 from secretary.config import Settings, load_settings
+from secretary.llm_json import JsonParseError, extract_json_object
 from secretary.prompts import build_agenda_messages
 from secretary.streaming import StreamInterrupted
 
 BLOCK_TYPES = frozenset({"meeting", "focus", "break", "travel", "other"})
-_FENCE_RE = re.compile(r"```(?:json)?\s*([\s\S]*?)\s*```", re.IGNORECASE)
 
 
 class AgendaValidationError(ValueError):
@@ -30,30 +30,6 @@ def load_day_context(path: Path | str) -> dict[str, Any]:
         if key not in data:
             raise ValueError(f"day context missing required key: {key}")
     return data
-
-
-def extract_json_object(text: str) -> dict[str, Any]:
-    """Parse model text into a JSON object; tolerate optional markdown fences."""
-    cleaned = text.strip()
-    match = _FENCE_RE.search(cleaned)
-    if match:
-        cleaned = match.group(1).strip()
-
-    try:
-        value = json.loads(cleaned)
-    except json.JSONDecodeError:
-        start = cleaned.find("{")
-        end = cleaned.rfind("}")
-        if start < 0 or end <= start:
-            raise AgendaValidationError("response is not valid JSON") from None
-        try:
-            value = json.loads(cleaned[start : end + 1])
-        except json.JSONDecodeError as exc:
-            raise AgendaValidationError(f"response is not valid JSON: {exc}") from exc
-
-    if not isinstance(value, dict):
-        raise AgendaValidationError("JSON root must be an object")
-    return value
 
 
 def validate_agenda(
@@ -187,7 +163,10 @@ def generate_agenda(
             result = complete(messages, settings=cfg, max_tokens=2048)
         streamed = False
 
-    agenda = extract_json_object(result["content"] or "")
+    try:
+        agenda = extract_json_object(result["content"] or "")
+    except JsonParseError as exc:
+        raise AgendaValidationError(str(exc)) from exc
     errors = validate_agenda(
         agenda,
         expected_date=str(day_context.get("date")),

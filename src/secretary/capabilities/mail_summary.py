@@ -5,9 +5,9 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from secretary.agenda import AgendaValidationError, extract_json_object
 from secretary.client import LLMError, complete
 from secretary.config import Settings, load_settings
+from secretary.llm_json import JsonParseError, extract_json_object
 from secretary.prompts import build_mail_messages
 
 _DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -111,7 +111,10 @@ def generate_mail_summary(
         # Some gateways reject response_format; retry without it.
         result = complete(messages, settings=cfg, max_tokens=2048)
 
-    summary = extract_json_object(result["content"])
+    try:
+        summary = extract_json_object(result["content"])
+    except JsonParseError as exc:
+        raise MailValidationError(str(exc)) from exc
     # --- Learn: always code-validate before returning to CLI/evals ---
     errors = validate_mail_summary(summary, expected_ids=expected_ids)
     if errors:
@@ -123,8 +126,3 @@ def generate_mail_summary(
         "model": result["model"],
         "raw_content": result["content"],
     }
-
-
-# Re-export extract helper name used by evals that already import AgendaValidationError
-# for JSON parse failures on mail too.
-MailParseError = AgendaValidationError

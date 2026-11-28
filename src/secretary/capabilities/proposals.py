@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from secretary.agenda import extract_json_object
 from secretary.client import LLMError, complete
 from secretary.config import Settings, load_settings
 from secretary.hitl import confirm_action
+from secretary.llm_json import JsonParseError, extract_json_object
 from secretary.prompts import build_proposal_messages
 from secretary.tools.registry import execute_tool
 
@@ -109,7 +109,10 @@ def generate_proposal(
     except LLMError:
         result = complete(messages, settings=cfg, max_tokens=2048)
 
-    proposal = extract_json_object(result["content"])
+    try:
+        proposal = extract_json_object(result["content"])
+    except JsonParseError as exc:
+        raise ProposalValidationError(str(exc)) from exc
     # Force the HITL flag even if the model forgets — still validate.
     proposal["needs_confirmation"] = True
     if "intent" not in proposal:

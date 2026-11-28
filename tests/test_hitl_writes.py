@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from secretary.hitl import confirm_action
-from secretary.proposals import apply_proposal, validate_proposal
+from secretary.capabilities.proposals import apply_proposal, validate_proposal
 from secretary.tools import execute_tool, find_free_slot, list_events, tool_schemas
 from secretary.tools.mutations import clear_mutations
 from secretary.tools.registry import WRITE_TOOL_NAMES
