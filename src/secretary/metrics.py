@@ -57,6 +57,10 @@ class MetricsStore:
                 "total_tokens": sum(tokens),
             }
 
+    def recent(self, limit: int = 50) -> list[CallRecord]:
+        with self._lock:
+            return list(self.calls[-limit:])
+
 
 # Process-wide store (tests can clear).
 STORE = MetricsStore()

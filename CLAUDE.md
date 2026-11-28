@@ -38,6 +38,11 @@ python -m evals.run_eval --suite mail
 python -m evals.run_eval --suite reminders
 python -m evals.run_eval --suite proposals
 python -m pytest tests/
+
+# Local console (FastAPI + React) — bind 127.0.0.1 only; no auth in v1
+pip install -e ".[ui,dev]"
+python -m secretary.api          # API http://127.0.0.1:8765
+cd ui && npm install && npm run dev   # UI http://127.0.0.1:5173 (proxies /api)
 ```
 
 If you see `No module named secretary.__main__`, you activated the wrong `.venv` (use `agent_demo/.venv`, or reinstall into the parent venv with `pip install -e ".[dev]"`).
@@ -54,6 +59,8 @@ Claude Code (Step 13): `.claude/settings.json` denies `.env*`; PreToolUse `deny_
 ## Layout
 
 - `src/secretary/` — application code (`errors.py` / `metrics.py` = Step 12; streaming/context = Step 11; HITL = Step 10)
+- `src/secretary/api/` — FastAPI console API (jobs + metrics SSE + audit/memory)
+- `ui/` — React/Vite console (Run + HITL + Monitor)
 - Metrics: stderr lines `metrics step=... latency_ms=... prompt_tokens=... error=0|1`
 - `src/secretary/tools/` — read tools + HITL-gated writes (`create_event` / `update_event` / `delete_event` / `find_free_slot`)
 - `fixtures/` — `calendar.json`, `tasks.json`, `emails.json`, day contexts (immutable)

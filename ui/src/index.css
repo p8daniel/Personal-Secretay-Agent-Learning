@@ -1,0 +1,5 @@
+/* Global reset lives mostly in App.css; keep html baseline here. */
+html {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}

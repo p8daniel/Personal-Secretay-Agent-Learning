@@ -8,7 +8,7 @@ Someone else (or future-you) should be able to reuse this project by **editing e
 - LLM via **Mammouth** OpenAI-compatible API (or any compatible base URL).
 - **Fixtures** for calendar / tasks / mail until you opt into Step 14 live backends.
 - Calendar **writes are HITL-gated** (`SECRETARY_HITL_REQUIRED=true` by default).
-- Single-user local CLI — not multi-tenant, no BAA claimed.
+- Single-user local CLI / optional console — not multi-tenant, no BAA claimed.
 
 ## Install (5 minutes)
 
@@ -24,6 +24,23 @@ python -m pytest tests/ -q
 ```
 
 Use **this** `.venv`. A parent-repo venv may ship another PyPI package named `secretary`.
+
+## Local console (optional UI)
+
+Personal local UI only — **no auth**; API binds `127.0.0.1:8765`.
+
+```bash
+# terminal 1
+pip install -e ".[ui,dev]"
+python -m secretary.api
+
+# terminal 2
+cd ui && npm install && npm run dev
+# open http://127.0.0.1:5173  (Vite proxies /api → :8765)
+```
+
+HITL: Propose/Organize return a proposal first; **Approve & apply** re-POSTs with `approve=true` (same as CLI `--approve`).  
+Monitor: live metrics via SSE (`GET /api/metrics/stream`), audit tail, dismissed reminder ids.
 
 ## Parameter knobs (no code changes)
 
